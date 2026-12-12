@@ -1,0 +1,181 @@
+# DECISIONS — Decision Log
+
+Each entry records one decision, its status and its reason. **Decided** entries are binding for the build. **Proposed** entries were introduced while writing these build documents; the build proceeds on them, but each needs the owner's confirmation and each is isolated behind config so reversing it is cheap.
+
+To change a decision: add a new dated entry that supersedes the old one. Do not edit history.
+
+## Summary
+
+| ID | Decision | Status | Outcome |
+| --- | --- | --- | --- |
+| D1 | Which LLMs | Decided | Closed API models only (Claude, GPT, Gemini) |
+| D2 | Stock universe | Decided | Nifty 100 |
+| D3 | Bar frequency | Decided 2026-12-09 | Daily main; minute as robustness |
+| D4 | Survivorship bias | Decided 2026-12-09 | Index-level headline; stock results with stated limitation |
+| D5 | — | Not used | The plan's numbering skips D5; the ID stays reserved |
+| D6 | LLM output format | Decided | JSON strategy spec primary; free-code subset as robustness |
+| D7 | Backtester | Decided 2026-12-09 | Own vectorised engine, cross-checked against vectorbt |
+| D8 | Guardrail intervention | Decided | Included |
+| D9 | OOS failure label | Decided 2026-12-09 | Both; primary OOS Sharpe ≤ 0, robustness OOS < 50% of IS |
+| D10 | LLM sampling design | Decided 2026-12-09 | Pilot at 500 strategies per cell, then scale |
+| D11 | Index return series | Proposed | Spot index returns with futures costs; continuous futures as robustness |
+| D12 | N_eff estimator | Proposed | Eigenvalue participation ratio primary; clustering as robustness |
+| D13 | Era and holdout dates | Proposed | Three development eras + one holdout era (24 months) |
+| D14 | Execution model | Proposed | Signal at close *t*, fill at open *t+1*; stocks long/flat, index long/short |
+| D15 | Generation decoupled from data | Proposed | LLM never sees prices; one pool is backtested on real and signal-free data |
+| D16 | No repair of invalid LLM output | Proposed | Invalid specs are logged and counted, never retried with feedback |
+| D17 | Detector population and model | Proposed | Top 5% by IS Sharpe per group; L2 logistic regression |
+| D18 | Signal-free construction | Proposed | Demeaned day-shuffle of real bars primary; Gaussian as second |
+| D19 | Tech stack | Proposed | Python + FastAPI + Parquet/DuckDB; React + TypeScript + Vite |
+| D20 | Dashboard write access | Proposed | Dashboard may start development runs; LLM generation and holdout are CLI-only |
+| D21 | Minimum trade count for winners | Proposed | ≥ 10 IS trades to be eligible as "best of N" |
+| D22 | Risk-free rate | Proposed | 0 in Sharpe calculations |
+| D23 | Grid size | Decided 2026-12-12 | Denser grid with risk overlays: 13,962 strategies; pool is a random draw of 9,000 |
+| D24 | Failure label (supersedes D9) | Decided 2026-12-12 | Primary: OOS excess Sharpe ≤ 0 against exposure-matched buy-and-hold; D9's two labels become robustness |
+| D25 | RQ2 and H3 wording | Decided 2026-12-12 | Directional: inflation tracks N_eff (H3a); LLM pool has lower N_eff than grid (H3b) |
+| D26 | Role of complexity | Decided 2026-12-12 | Not a hypothesis and not a primary detector feature; H4 is about pool diversity |
+| D27 | Scope statement | Decided 2026-12-12 | Title unchanged; paper states it studies blind generation, not iterative refinement |
+| D28 | Third signal-free method (extends D18) | Decided 2026-12-12 | `sign_flip` added; shuffle stays primary |
+| D29 | Uncertainty and best-of-N cap | Decided 2026-12-12 | N capped at one tenth of pool size; cluster bootstrap by (instrument, era) |
+| D30 | Detector baselines (extends D17) | Decided 2026-12-12 | IS-Sharpe-only and trade-count-only added to DSR-only |
+| D31 | Structured output | Decided 2026-12-12 | Off for all providers in the main pool |
+| D32 | Leakage check | Decided 2026-12-12 | Instrument-blind prompt sub-pool, 500 per model; training cutoffs recorded |
+
+## Decided
+
+### D1 — Closed API models only
+Claude, GPT and Gemini families. **Why:** these are what retail no-code tools actually use. **Consequence:** API models change or retire, so exact model versions are pinned in config and every output is archived. Exact version strings are chosen at pilot time and recorded here.
+
+### D2 — Nifty 100
+Current constituents as of the data freeze date; the constituent list is stored in the data manifest.
+
+### D3 — Daily main, minute robustness
+All headline results use daily bars. Minute bars appear only in robustness set R, and the 3 Aug 2026 session change is handled there (see `BROKER_Zerodha.md` §8).
+
+### D4 — Index-level headline
+Nifty 50 and Bank Nifty carry the headline figures because an index has no survivorship problem. Stock-level results are reported with the limitation stated. Rebuilding past membership from NSE archives is left as optional future work.
+
+### D6 — Spec primary, free code as robustness
+See `STRATEGY_SPEC.md`. Free-code strategies run in a sandbox and appear only in the appendix.
+
+### D7 — Own backtester, cross-checked
+**Why:** full control over costs, fills and no-look-ahead guarantees; vectorbt provides an independent check. vectorbt is a test dependency only.
+
+### D8 — Guardrailed prompt included
+Each novice prompt has a guardrailed twin that adds a paragraph on multiple testing and overfitting. Nothing else differs.
+
+### D9 — Failure labels
+Primary: `oos_sharpe <= 0`. Robustness: `oos_sharpe < 0.5 * is_sharpe`. Both are fixed in `PREREGISTRATION.md` before the holdout run.
+
+### D10 — Pilot at 500 per cell
+Cell = model × prompt style × temperature. Starting design: 3 models × 2 styles × 3 temperatures (0.2, 0.7, 1.0) = 18 cells, 9,000 strategies in the pilot. Scale-up size is set after the pilot shows validity rates and N_eff.
+
+## Proposed — confirm or change
+
+### D11 — Index return series
+An index cannot be traded directly. **Proposal:** compute signals and returns on the spot index series and charge the index-futures cost profile. Run the same experiments on Kite continuous futures as robustness.
+**Why:** Kite's continuous data concatenates contracts, so roll dates may show price jumps that are not tradable returns. Spot avoids this. **Cost of being wrong:** low; it is one config switch (`backtest.index_series`).
+**To verify during M1:** measure jumps on roll dates in the continuous series.
+
+### D12 — N_eff estimator
+**Proposal:** participation ratio of the eigenvalues of the strategy-return correlation matrix, `N_eff = (Σλ)² / Σλ²`. Report a clustering-based count as robustness.
+**Why:** closed form, deterministic, no tuning parameter. **Alternative:** clustering-first (López de Prado's ONC), which gives integer clusters but depends on a clustering choice.
+
+### D13 — Eras and holdout
+**Proposal** (assuming the data freeze is end of November 2026):
+
+| Era | In-sample | Out-of-sample | Use |
+| --- | --- | --- | --- |
+| E-A | 2010-01-01 → 2015-12-31 | 2016-01-01 → 2017-12-31 | Development |
+| E-B | 2014-01-01 → 2019-12-31 | 2020-01-01 → 2021-12-31 | Development |
+| E-C | 2017-01-01 → 2022-12-31 | 2023-01-01 → 2024-11-30 | Development; detector validation |
+| E-H | 2019-01-01 → 2024-11-30 | 2024-12-01 → 2026-11-30 | **Holdout, used once** |
+
+**Why multiple eras:** the detector needs a time-based train/test split (train on E-A and E-B, validate on E-C, test on E-H). The paper's final numbers come from E-H only.
+**Open point:** 24 months is the upper end of the plan's 18–24 month range; shorten by changing `splits.holdout_start`.
+
+### D14 — Execution model
+Signal computed on the close of day *t*; position changes at the open of *t+1*. Stocks are long or flat because the cash segment does not allow overnight shorts. Index strategies may be long, short or flat (futures).
+
+### D15 — Generation decoupled from data
+The LLM receives the prompt, the instrument class and the spec schema. It never receives prices. The same pool is then backtested on real and signal-free data.
+**Why:** this makes the leakage control exact: identical strategies, and any alpha on signal-free data is overfitting by definition. It also means pools can be re-backtested after a model retires.
+
+### D16 — No repair loop
+An LLM response that fails schema validation is logged as invalid and counted. It is not sent back for correction.
+**Why:** a repair loop is a form of iterative refinement, which is out of scope, and the validity rate is itself a reportable result. One transport-level retry (timeout, rate limit) is allowed because it carries no feedback.
+
+### D17 — Detector population and model
+Population: strategies in the top 5% by IS Sharpe within each (pool, instrument, era). Model: L2-regularised logistic regression on standardised features; a depth-3 decision tree as a second interpretable model. Baseline: logistic regression on DSR alone.
+
+### D18 — Signal-free construction
+Primary: take an instrument's real daily bars, convert each day to relative form (gap, high, low, close relative to open), subtract the mean close-to-close log return, shuffle the days with a seeded permutation, and rebuild a price path. This keeps the real return distribution and daily bar shapes while destroying serial structure and drift. Second: Gaussian i.i.d. returns at matched volatility, for Fig 1's comparison with the theoretical bound.
+
+### D19 — Tech stack
+Python 3.12 with `uv`; pandas, NumPy, PyArrow, DuckDB, pydantic, Typer, FastAPI, scikit-learn, matplotlib. Frontend: React, TypeScript, Vite, TanStack Query and Table, Apache ECharts, Tailwind. Versions are the latest stable at scaffold time, pinned by lockfiles.
+
+### D20 — Dashboard write access
+The REST service can start development runs from named configs. It cannot start LLM generation (costs money) or the holdout run (irreversible). Those are CLI-only.
+
+### D21 — Minimum trade count
+A strategy needs at least 10 in-sample trades to be eligible as a best-of-N winner. It still counts toward N.
+**Why:** a one-trade strategy can show an extreme Sharpe that no user would trust. **Risk:** any filter is a researcher degree of freedom, so it is pre-registered and reported with and without.
+
+### D22 — Risk-free rate
+Zero. Strategies are frequently flat, and the claim concerns relative inflation of Sharpe, not its level. A non-zero rate is a config switch.
+
+## Decided 2026-12-12 — design review
+
+These entries follow a review of the method before any code or pool existed. Where an entry supersedes or extends an earlier one, the earlier text is left as history.
+
+### D23 — Grid size
+The grid in the first draft of `CONFIG.md` §7 produced about 218 strategies against a target of 9,000. **Decision:** denser parameter steps in all seven families give 2,327 base combinations; each is crossed with 6 risk overlays (stop-loss none / 5% / 10% × max holding none / 20 days), giving 13,962 strategies. The grid pool is a seeded random draw of 9,000 from these, without replacement. Ranges are in `CONFIG.md` §7.
+**Why:** a 218-strategy grid gives a best-of-N curve too short to compare with the LLM pool. **Consequence:** neighbouring grid points are highly correlated, so the grid's N_eff is well below its raw N. That is reported, not hidden, and it bears directly on D25. **Alternative rejected:** keep the natural grid and cap the equal-N comparison at its size.
+
+### D24 — Failure label (supersedes D9)
+**Primary:** `oos_excess_sharpe <= 0`. **Robustness:** `oos_sharpe <= 0` and `oos_sharpe < 0.5 * is_sharpe` (D9's two labels).
+Definition, for a window W (IS or OOS): `exposure` = mean of the daily position (−1, 0, +1) over W; benchmark return `b_t` = the instrument's close-to-close simple return, no costs; excess return `e_t = r_t − exposure · b_t`, where `r_t` is the strategy's net daily return; `excess_sharpe = mean(e) / std(e, ddof=1) · √252`. It is null wherever Sharpe is null.
+**Why:** with a zero risk-free rate (D22) and long-biased strategies, raw OOS Sharpe ≤ 0 mostly records whether the market rose in that window. The excess measure asks whether the strategy's timing added anything over holding the same average position.
+**Not changed:** best-of-N winners are still selected on raw IS Sharpe, because that is the number a novice user sees.
+
+### D25 — RQ2 and H3 wording
+RQ2 becomes: *At equal N, is best-of-N inflation smaller in the LLM pool than in the grid pool, and does N_eff explain the difference?*
+H3 splits in two. **H3a (mechanism):** in each pool, best-of-N IS Sharpe on signal-free data follows the expected-maximum formula evaluated at N_eff, not at raw N. **H3b (direction):** at equal raw N the LLM pool has lower N_eff than the grid pool.
+**Why:** the earlier wording ("more, less, or differently") could not be falsified. **Open:** H3b is a research bet; the dense grid of D23 also has low N_eff. The direction may be revisited after the signal-free pilot and before `PREREGISTRATION.md` is final (L5).
+
+### D26 — Role of complexity
+No parameter in this design is fitted to data; overfitting arises only from choosing the best of N. A strategy with many parameters drawn blind is no more overfit than one with few. **Decision:** "higher complexity" is removed from H3. H4 becomes: the guardrailed prompt changes pool diversity (N_eff per raw N, duplicate rate, dispersion of trial Sharpes) and, through it, the best-of-N IS–OOS gap. `n_params` leaves the detector's primary feature set; a secondary model that adds the complexity measures is reported under robustness. Complexity measures are still computed, logged and reported descriptively.
+
+### D27 — Scope statement
+The paper's title is unchanged. The paper states, as scope and as a limitation, that it studies LLMs as blind strategy generators: the model never sees prices or backtest results and does not revise (D15, D16). Iterative refinement, where LLM-specific overfitting may be larger, is not studied.
+
+### D28 — Third signal-free method (extends D18)
+Add `sign_flip`: convert each day to relative form and subtract the mean close-to-close log return as in D18, keep the days in their original order, and mirror each day with an independent seeded random sign. Mirroring negates the day's gap and open-to-close log moves and swaps the roles of high and low. This keeps the sequence of absolute returns, and so volatility clustering, while removing directional predictability and drift.
+**Why:** the shuffle also destroys volatility clustering, so a real-versus-shuffle difference could reflect that and not signal. **Limitation:** sign-flipping makes the return distribution symmetric. Shuffle stays primary; `sign_flip` appears in E1 as a second view and in robustness.
+
+### D29 — Uncertainty and best-of-N cap
+1. Best-of-N curves use only N up to one tenth of the pool being drawn from (`selection.max_n_fraction`). Above that, subsets overlap so heavily that the band narrows artificially.
+2. Intervals for the IS–OOS gap (H2) and for detector AUC (H5) come from a cluster bootstrap that resamples whole (instrument, era) clusters; on signal-free data the cluster is the synthetic path. Rows within a cluster are not independent.
+3. Index-level headline results rest on two correlated instruments, so they are reported as point values without intervals and labelled descriptive. Inferential claims rest on the signal-free paths and on the stock cross-section.
+
+### D30 — Detector baselines (extends D17)
+Baselines are three single-feature logistic regressions: DSR alone, IS Sharpe alone, IS trade count alone. H5 becomes: the detector's AUC exceeds that of the best of the three.
+
+### D31 — Structured output
+Structured-output modes are off for all three providers in the main pool. The schema is given in the system prompt only, and the response is parsed from text. Config validation rejects a pool whose models differ in this setting.
+**Why:** providers differ in what their structured-output modes accept (the condition tree is recursive), and constrained decoding changes both validity rates and the distribution of strategies, which would confound the model factor.
+
+### D32 — Leakage check
+Each prompt in the bank gets an instrument-blind twin in which market and instrument names are replaced by generic terms; nothing else differs. A sub-pool of 500 strategies per model is generated from the blind twins at the plain style and temperature 0.7 (1,500 calls). It is compared with the matching named cell on best-of-N OOS results, in the holdout era in particular. Each pinned model's stated training cutoff is entered in config from the provider's documentation and stored in the pool.
+**Why:** models pinned at pilot time will probably have training data covering most of the holdout window, and the signal-free control does not measure leakage on real data. **Alternative considered:** a model with a cutoff before December 2024, which is a cleaner test but may be retired by the pilot; it can be added if one is available.
+
+## Decisions to make later
+
+| ID | Question | Needed by |
+| --- | --- | --- |
+| L1 | Exact model version strings for the three providers | M4 pilot |
+| L2 | Scale-up size per cell after the pilot | End of M4 |
+| L3 | Number and wording of novice prompts in the bank | M4 |
+| L4 | Target venue and formatting | Before figure pipeline finalises styles |
+| L5 | Whether H3b's direction (D25) stands after the signal-free pilot | Before `PREREGISTRATION.md` is final |
+| L6 | Stated training cutoff of each pinned model (D32) | M4 pilot, with L1 |

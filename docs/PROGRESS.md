@@ -1,0 +1,244 @@
+# PROGRESS — Status Tracker
+
+This file is the single place for build status. The agent updates it at the end of every task. Task definitions are in `PLAN.md`; this file never redefines them.
+
+**Status values:** Not started · In progress · Blocked · Done. A task is Done only when its "Done when" condition in `PLAN.md` holds and `make check` passes.
+
+## Current state
+
+| Item | State |
+| --- | --- |
+| Phase | Documentation complete; build not started |
+| Next task | M0.1 |
+| Blockers | None |
+| Awaiting owner | Confirm proposed decisions D11–D22 (`DECISIONS.md`); Kite Connect app and API keys for the three LLM providers |
+
+## Component gates
+
+Gates are defined in `TESTING.md` §4.
+
+| Component | Milestone | Gate passed |
+| --- | --- | --- |
+| Data layer | M1 | No |
+| Strategy spec | M2 | No |
+| Metrics | M3 | No |
+| Backtester | M4 | No |
+| Generators | M5 | No |
+| Experiment runner | M6 | No |
+| Detector | M7 | No |
+| Figure pipeline | M8 | No |
+| REST service | M9 | No |
+| Dashboard | M10 | No |
+
+## Paper outputs
+
+| Output | Source | Draft (development eras) | Final (holdout) |
+| --- | --- | --- | --- |
+| Fig 1 | E1 | No | Not applicable (signal-free) |
+| Fig 2, Table 1 | E2 | No | No |
+| Fig 3, Table 2 | E3 | No | No |
+| Fig 4 | E4 | No | No |
+| Table 3, Fig 5 | E5 | No | No |
+| Appendix | R | No | No |
+
+## Validity checklist
+
+From the research plan. Tick only with evidence (a test ID, a file or a commit).
+
+- [ ] Several LLMs and seeds; spread reported
+- [ ] Model version, prompt, temperature and output logged for every strategy; prompts published
+- [ ] LLM pools run on signal-free data
+- [ ] Failure label fixed in advance
+- [ ] Results with and without costs
+- [ ] Detector splits by time and instrument only
+- [ ] Every trial logged
+- [ ] Pre-registration committed before the holdout is touched
+- [ ] Holdout used once
+
+## Tasks
+
+### M0 — Scaffold
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M0.1 | Create repo layout per `SDD.md` §2 | Not started | | |
+| M0.2 | Config system | Not started | | |
+| M0.3 | CLI skeleton with all commands from `API.md` Part 3 as stubs | Not started | | |
+| M0.4 | Logging with secret redaction | Not started | | |
+| M0.5 | Place root documents and copy the rest to `docs/` | Not started | | |
+
+### M1 — Data layer (FR-D1…D5, D7)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M1.1 | `DataSource` protocol, `Instrument` model, bar schema, Parquet store | Not started | | |
+| M1.2 | Kite HTTP client | Not started | | |
+| M1.3 | `alpha data login` with local callback listener | Not started | | |
+| M1.4 | Instrument resolution from the instrument master | Not started | | |
+| M1.5 | Windowed, journaled, resumable fetcher | Not started | | |
+| M1.6 | Data checks and trading calendar | Not started | | |
+| M1.7 | Freeze | Not started | | |
+| M1.8 | Holdout guard and token | Not started | | |
+| M1.9 | live smoke test, then full daily fetch, checks, freeze (owner) | Not started | | |
+| M1.10 | corporate-action spot-check (owner) | Not started | | |
+| M1.11 | Signal-free data builder, all three methods | Not started | | |
+| M1.12 | Minute-bar fetch | Not started | | |
+
+### M2 — Strategy spec (FR-S1)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M2.1 | Pydantic models and two-stage validation with reason codes | Not started | | |
+| M2.2 | Canonical form and hash | Not started | | |
+| M2.3 | Complexity measures | Not started | | |
+| M2.4 | JSON Schema export | Not started | | |
+
+### M3 — Metrics (FR-M1, M2)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M3.1 | Sharpe, moments, drawdown, turnover | Not started | | |
+| M3.2 | Expected maximum Sharpe, bound, PSR, DSR | Not started | | |
+| M3.3 | PBO by CSCV, vectorised | Not started | | |
+| M3.4 | MinBTL | Not started | | |
+| M3.5 | SPA with stationary bootstrap | Not started | | |
+| M3.6 | N_eff, both methods | Not started | | |
+| M3.7 | Best-of-N curve | Not started | | |
+
+### M4 — Backtester (FR-B1…B3)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M4.1 | Indicators with reference tests | Not started | | |
+| M4.2 | Condition evaluation to boolean arrays, including lags and crosses | Not started | | |
+| M4.3 | Position state machine, risk exits, era handling, warm-up | Not started | | |
+| M4.4 | Cost model from component rates | Not started | | |
+| M4.5 | Return calculation with next-open fills | Not started | | |
+| M4.6 | `run_many` with indicator cache and multiprocessing | Not started | | |
+| M4.7 | vectorbt cross-check harness | Not started | | |
+| M4.8 | Parameter-sensitivity computation | Not started | | |
+
+### M5 — Generators (FR-S2…S5)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M5.1 | Grid generator for all families | Not started | | |
+| M5.2 | Provider interface, `ReplayProvider`, call log | Not started | | |
+| M5.3 | Anthropic, OpenAI and Google adapters | Not started | | |
+| M5.4 | Planner, resume, budget guard, concurrency | Not started | | |
+| M5.5 | Response extraction and validation | Not started | | |
+| M5.6 | Prompt bank v1 | Not started | | |
+| M5.7 | `alpha gen probe` | Not started | | |
+| M5.8 | pin model versions (owner) | Not started | | |
+| M5.9 | Free-code generator and sandbox | Not started | | |
+
+### M6 — Experiment runner (FR-E1…E8)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M6.1 | Run registry, deterministic run IDs, `run.json`, trial-log and returns-matrix… | Not started | | |
+| M6.2 | Trial orchestration across instruments, datasets, eras, cost profiles | Not started | | |
+| M6.3 | Run-level metrics stage writing `metrics/*.parquet` | Not started | | |
+| M6.4 | E1 and E2 experiment modules | Not started | | |
+| M6.5 | E3 module | Not started | | |
+| M6.6 | E4 module | Not started | | |
+| M6.7 | Robustness module | Not started | | |
+| M6.8 | Holdout command and ledger | Not started | | |
+
+### M7 — Detector (FR-X1…X3)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M7.1 | Dataset builder | Not started | | |
+| M7.2 | Time and instrument splits with guard test | Not started | | |
+| M7.3 | Models, scaling, training | Not started | | |
+| M7.4 | Evaluation | Not started | | |
+
+### M8 — Figure pipeline (FR-O1)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M8.1 | Shared matplotlib style | Not started | | |
+| M8.2 | Fig 1 and Fig 2, Table 1 | Not started | | |
+| M8.3 | Fig 3 and Table 2 | Not started | | |
+| M8.4 | Fig 4 | Not started | | |
+| M8.5 | Table 3 and Fig 5 | Not started | | |
+| M8.6 | `alpha figures build` and `alpha repro` | Not started | | |
+
+### M9 — REST service (FR-O3)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M9.1 | App skeleton, error envelope, pagination helpers, DuckDB access | Not started | | |
+| M9.2 | System, data and pool endpoints | Not started | | |
+| M9.3 | Run, trial and metric endpoints | Not started | | |
+| M9.4 | Detector, figure, holdout endpoints | Not started | | |
+| M9.5 | `POST /runs` with subprocess execution and progress | Not started | | |
+| M9.6 | Miniature fixture artifacts tree | Not started | | |
+
+### M10 — Dashboard (FR-O4)
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M10.1 | Vite scaffold, routing, layout, theme, API client with generated types | Not started | | |
+| M10.2 | Shared components | Not started | | |
+| M10.3 | Overview, Data, Instrument pages | Not started | | |
+| M10.4 | Pools, Pool detail, Strategy pages | Not started | | |
+| M10.5 | Runs, Run detail, Trial pages | Not started | | |
+| M10.6 | Experiment views E1–E5 | Not started | | |
+| M10.7 | Figures, Holdout, Decisions pages | Not started | | |
+| M10.8 | End-to-end flows | Not started | | |
+
+### M11 — Pilot and scale-up
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M11.1 | LLM pilot at 500 per cell (owner) | Not started | | |
+| M11.2 | Build grid pool matched in size to the pilot's valid strategies | Not started | | |
+| M11.3 | Run E1 on signal-free data with both pools | Not started | | |
+| M11.4 | Run E2–E4 on development eras | Not started | | |
+| M11.5 | Train detector on development eras | Not started | | |
+| M11.6 | scale-up size per cell (owner) | Not started | | |
+| M11.7 | Scale-up generation and re-run | Not started | | |
+| M11.8 | Robustness set R, including minute bars and free-code subset | Not started | | |
+
+### M12 — Pre-registration and holdout
+
+| Task | Summary | Status | Date | Notes |
+| --- | --- | --- | --- | --- |
+| M12.1 | complete `PREREGISTRATION.md` (owner) | Not started | | |
+| M12.2 | Full dry run of the holdout command on fixtures | Not started | | |
+| M12.3 | `alpha holdout run` (owner) | Not started | | |
+| M12.4 | `alpha repro` | Not started | | |
+| M12.5 | Publish prompts, manifest and archived LLM outputs alongside the paper | Not started | | |
+
+## Open questions for the owner
+
+| # | Question | Raised | Answer |
+| --- | --- | --- | --- |
+| Q1 | Confirm or change proposed decisions D11–D22 | 2026-12-09 | |
+| Q2 | Is 24 months the intended holdout length (plan says 18–24)? | 2026-12-09 | |
+| Q3 | Which Kite Connect plan is the account on, and does it include historical data? | 2026-12-09 | |
+| Q4 | Budget ceiling for LLM generation across pilot and scale-up | 2026-12-09 | |
+| Q5 | Does H3b's direction (LLM pool has lower N_eff than the grid) stand after the signal-free pilot? (L5) | 2026-12-12 | |
+
+## Discoveries and deviations
+
+Record anything that differs from the documents: a Kite behaviour, a model that ignores temperature, a tolerance that had to change, with the date and the affected document.
+
+| Date | Finding | Affected docs | Action |
+| --- | --- | --- | --- |
+| 2026-12-12 | The grid in `CONFIG.md` §7 produced about 218 strategies against `target_size: 9000` | `CONFIG.md`, `STRATEGY_SPEC.md` | Grid redefined: 13,962 strategies (D23) |
+| 2026-12-12 | Raw `oos_sharpe <= 0` mostly records market direction for long-biased strategies | `SDD.md`, `CONFIG.md`, `PREREGISTRATION.md`, `API.md` | Primary label now uses excess return (D24) |
+| 2026-12-12 | No parameter is fitted to data, so complexity cannot itself cause overfitting in this design | `PRD.md`, `PREREGISTRATION.md`, `SDD.md` | H3 and H4 reworded; `n_params` out of primary detector features (D25, D26) |
+| 2026-12-12 | Pinned models' training data will probably cover most of the holdout window; "holdout is recent" was not a mitigation | `PRD.md` §9 | Instrument-blind sub-pool added (D32) |
+| 2026-12-12 | The repository is not yet under git; the holdout guard, run provenance and pre-registration depend on it | — | To do in M0.1 |
+
+## Work log
+
+Newest first. One entry per session: what was done, what is next.
+
+| Date | Tasks | Summary | Next |
+| --- | --- | --- | --- |
+| 2026-12-12 | — | Design review with the owner before any code. Decisions D23–D32 recorded and all affected documents updated: grid size, excess-return failure label, RQ2/H3/H4 wording, scope statement (title unchanged), sign-flip signal-free method, N cap and cluster bootstrap, detector baselines, structured output off, instrument-blind leakage check. M9 and M10 moved after M11.5. Root `README.md` written. New tests: T-Y6, T-Y7, T-B15, T-M13, T-M14, T-G12, T-G13, T-X7. No commit: the folder is not a git repository yet | M0.1 |
+| 2026-12-09 | — | Build documentation set written from the research plan; D3, D4, D7, D9, D10 settled; D11–D22 proposed | M0.1 |

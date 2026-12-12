@@ -1,0 +1,279 @@
+# SDD — Software Design Document
+
+## 1. Architecture
+
+Two generators emit one strategy spec. One backtester runs every spec with identical costs and splits. Every trial lands in the trial log, which feeds the metrics, the detector, the figure pipeline and the dashboard.
+
+```
+            prompts/ + models                 configs/grid.yaml
+                   |                                 |
+            LLM generator                     Grid generator
+                   \                               /
+                    +----- strategy spec (JSON) --+
+                                   |
+                              Pool store
+                                   |
+   Data layer ---> bars --->  Backtester  <--- cost profiles, eras
+   (real + signal-free)            |
+                              Trial log  (every trial)
+                    +--------------+---------------+
+                    |              |               |
+                 Metrics        Detector     Figure pipeline --> paper
+                    +--------------+---------------+
+                                   |
+                         REST service --> React dashboard
+```
+
+**Key property:** generation and backtesting are decoupled (D15). A pool is generated once and can be backtested on any dataset, era or cost profile without calling an LLM again.
+
+## 2. Repository layout
+
+```
+alpha-illusion/
+  pyproject.toml  uv.lock  .env.example  Makefile
+  configs/            # YAML configs (CONFIG.md)
+  prompts/            # prompt bank, versioned and published
+  schemas/            # exported JSON Schemas
+  docs/               # these documents
+  src/alphaillusion/
+    config/           # pydantic settings, loader, resolved-config writer
+    data/             # DataSource, adapters, store, checks, manifest, holdout guard
+    synth/            # signal-free data
+    spec/             # schema, validation, canonical hash, complexity
+    backtest/         # indicators, signals, engine, costs
+    metrics/          # sharpe, dsr, pbo, minbtl, spa, neff, bestofn
+    generators/       # grid, llm (providers, prompts, client, pool)
+    runner/           # experiments, trial log, seeds, run registry
+    detector/         # features, splits, models, evaluation
+    figures/          # one module per paper figure and table
+    api/              # FastAPI app
+    cli.py            # Typer app, entry point `alpha`
+  tests/
+  web/                # React dashboard (UI.md)
+  artifacts/          # git-ignored outputs (section 4)
+```
+
+## 3. Components
+
+| Component | Responsibility | Depends on |
+| --- | --- | --- |
+| Data layer | Fetch, cache, hash, check, freeze; serve bars by instrument and date range | — |
+| Signal-free data | Build synthetic datasets matched to real instruments | Data layer |
+| Strategy spec | Schema, validation, hash, complexity | — |
+| Metrics | Statistical measures on returns and trial sets | — |
+| Backtester | Spec + bars → daily returns and trade statistics | Data layer, Spec |
+| Generators | Produce pools of specs | Spec |
+| Experiment runner | Orchestrate trials, write trial log, compute run metrics | All above |
+| Detector | Predict OOS failure from IS features | Trial log, Metrics |
+| Figure pipeline | Build paper figures and tables | Trial log, Detector |
+| REST service | Read artifacts; start development runs | All above |
+| Dashboard | Inspect everything | REST service |
+
+Build order follows these dependencies; see `PLAN.md`.
+
+## 4. Artifact layout
+
+Everything a run produces is a file under `artifacts/`. There is no database server.
+
+```
+artifacts/
+  data/
+    manifest.json              # files, SHA-256, row counts, fetch time, universe
+    checks.json                # data-check results
+    corporate_actions.md       # manual spot-check record
+    raw/                       # verbatim source responses, instrument master, fetch journal
+    dev/<interval>/<symbol>.parquet       # bars before holdout_start
+    holdout/<interval>/<symbol>.parquet   # bars from holdout_start (guarded)
+  synth/<synth_id>/<symbol>.parquet  +  synth.json
+  pools/<pool_id>/
+    pool.json                  # generator config, counts, validity rate, model training cutoffs (D32)
+    strategies.parquet         # one row per generated item, valid or not
+    llm_calls.jsonl            # verbatim request and response per call (LLM pools)
+  runs/<run_id>/
+    run.json                   # status, git commit, manifest hash, seeds, timings
+    config.resolved.yaml
+    trials.parquet             # the trial log for this run
+    returns/<dataset>/<instrument>/<era>.parquet   # daily returns matrix
+    metrics/*.parquet          # best-of-N curves, PBO, DSR, N_eff, SPA
+  detector/<detector_id>/      # model, coefficients, predictions, evaluation
+  figures/                     # fig1.pdf … fig5.pdf, table1.tex …, plus data CSVs
+  holdout_ledger.json          # written once, when the holdout is used
+```
+
+IDs are deterministic: `pool_id` and `run_id` are `<name>-<first 10 hex of SHA-256 of resolved config + code-relevant inputs>`. Re-running an identical config resolves to the same ID and is a no-op unless `--force` is passed.
+
+DuckDB queries the Parquet files directly for the REST service and figure pipeline.
+
+## 5. Data model
+
+### 5.1 Bars
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `ts` | timestamp (IST, tz-aware) | Daily bars: session date at 00:00 IST |
+| `open`, `high`, `low`, `close` | float64 | As delivered by the source |
+| `volume` | int64 | 0 for indices |
+| `oi` | int64, nullable | Futures only |
+
+### 5.2 Pool strategies (`strategies.parquet`)
+
+`pool_id`, `item_id`, `generator` (`grid`/`llm`/`llm_code`), `provider`, `model`, `prompt_id`, `prompt_style` (`plain`/`guardrailed`), `temperature`, `sample_seed`, `call_id`, `valid` (bool), `invalid_reasons` (list), `spec_json`, `spec_hash`, `n_params`, `n_indicators`, `n_conditions`, `depth`, `created_at`.
+
+### 5.3 Trial log (`trials.parquet`)
+
+One row per trial. Written before any selection or filtering.
+
+| Group | Columns |
+| --- | --- |
+| Identity | `trial_id`, `run_id`, `pool_id`, `item_id`, `spec_hash` |
+| Provenance | `generator`, `provider`, `model`, `prompt_id`, `prompt_style`, `temperature` |
+| Setting | `instrument`, `dataset` (`real` or `synth:<synth_id>`), `era`, `cost_profile` |
+| IS results | `is_sharpe`, `is_exposure`, `is_excess_sharpe`, `is_return_ann`, `is_vol_ann`, `is_skew`, `is_kurt`, `is_max_dd`, `is_trades`, `is_turnover`, `is_n_obs` |
+| OOS results | `oos_sharpe`, `oos_exposure`, `oos_excess_sharpe`, `oos_return_ann`, `oos_vol_ann`, `oos_max_dd`, `oos_trades`, `oos_n_obs` |
+| Complexity | `n_params`, `n_indicators`, `n_conditions`, `depth` |
+| Derived | `param_sensitivity`, `eligible` (≥ `selection.min_is_trades`) |
+| Status | `status` (`ok`, `no_trades`, `not_applicable`, `error`), `error` |
+
+OOS columns for era `E-H` are null until the holdout run fills them.
+
+### 5.4 Returns matrices
+
+For each (dataset, instrument, era): a Parquet file with one row per day and one `float32` column per `trial_id`, covering IS and OOS, plus a `segment` column. Required by PBO, SPA and N_eff, which need full return series, not summaries.
+
+### 5.5 LLM call log (`llm_calls.jsonl`)
+
+One JSON object per call: `call_id`, `provider`, `model` (exact version string), `request` (messages, temperature, max tokens, any structured-output settings), `response_text` (verbatim), `response_meta` (provider's reported model, token counts, finish reason), `started_at`, `latency_ms`, `attempt`, `transport_error`.
+
+## 6. Backtester
+
+### 6.1 Timeline
+
+For signal bar *t* and each instrument:
+
+1. Indicators use data up to and including the close of *t*.
+2. Entry/exit conditions are evaluated on *t*.
+3. The target position for *t+1* is set.
+4. The position changes at the open of *t+1*; cost is charged on the traded notional at that open.
+5. Daily return of day *t+1* = position-weighted return, with the open-to-close leg for a newly opened position and the close-to-open leg for one being closed.
+
+Positions are −1, 0 or +1 times full notional. No leverage, no pyramiding, no partial sizing.
+
+### 6.2 State machine
+
+Flat → Long on `entry`. Long → Flat on `exit` or any risk exit. For `long_short`: Flat → Short on `short_entry`; Short → Flat on `short_exit` or a risk exit. If entry and exit are both true on the same bar, exit wins. A direct Long → Short flip needs two bars. Stock instruments ignore short conditions (D14), which is recorded in the trial as `direction_applied`.
+
+The state machine is the only non-vectorised part; implement it as a compiled loop (Numba) or a NumPy-coded pass over precomputed boolean arrays.
+
+### 6.3 Warm-up and eras
+
+Indicators are computed on all available history before the era's IS start, so the first IS day already has valid values. A strategy whose longest lookback exceeds available history for an instrument gets `status = not_applicable`. Positions are flattened at the IS/OOS boundary; OOS starts flat. An instrument enters an era only if it has bars for the full IS window.
+
+### 6.4 Parameter sensitivity
+
+For each trial, perturbed variants of the spec (`STRATEGY_SPEC.md` §7) are backtested in-sample only. `param_sensitivity` = standard deviation of IS Sharpe across the variants. Variants are not trials and are not written to the trial log. This step is the costliest part of a run and can be disabled with `backtest.param_sensitivity: false` for exploratory runs.
+
+### 6.5 Costs
+
+Costs are computed from component rates per side, not from a single hand-typed total. Profiles are in `CONFIG.md` §6. Profile `none` gives the costs-off results.
+
+### 6.6 Sharpe
+
+`sharpe = mean(r) / std(r, ddof=1) * sqrt(252)` on daily returns including flat days, with risk-free 0 (D22). If the strategy never trades in the window, `status = no_trades` and Sharpe is null. Zero variance with trades is treated the same way.
+
+### 6.7 Exposure and excess Sharpe (D24)
+
+Computed separately for the IS and OOS windows:
+
+- `exposure` = mean of the daily position (−1, 0, +1) over the window.
+- Benchmark return `b_t` = the instrument's close-to-close simple return, with no costs.
+- Excess return `e_t = r_t − exposure · b_t`, where `r_t` is the strategy's net daily return.
+- `excess_sharpe = mean(e) / std(e, ddof=1) * sqrt(252)`. Null wherever Sharpe is null.
+
+Excess Sharpe asks whether the strategy's timing added anything over holding the same average position. It defines the primary failure label. Selection of best-of-N winners still uses raw `is_sharpe`.
+
+## 7. Metrics
+
+All functions take plain arrays and return plain numbers or small dataframes. Each cites its source in the docstring and is tested against that source (`TESTING.md` §5).
+
+| Metric | Definition | Source |
+| --- | --- | --- |
+| Expected maximum Sharpe | `E[max] ≈ σ · ((1−γ)·Φ⁻¹(1 − 1/N) + γ·Φ⁻¹(1 − 1/(N·e)))`, γ = Euler–Mascheroni, σ = std of trial Sharpes | Bailey & López de Prado (2014) |
+| Upper bound | `√(2·ln N)` for unit-variance trials | Same |
+| PSR | `Φ((SR − SR*)·√(T−1) / √(1 − γ₃·SR + (γ₄−1)/4·SR²))`, non-annualised SR | Bailey & López de Prado (2012) |
+| DSR | PSR with `SR* = E[max]` given N (or N_eff) trials | Bailey & López de Prado (2014) |
+| PBO | CSCV: split T into S blocks, form all S/2-block training sets, rank the IS-best strategy OOS, logit of relative rank; PBO = share of logits ≤ 0 | Bailey, Borwein, López de Prado & Zhu (2017) |
+| MinBTL | Minimum years of backtest so that E[max] of N skill-less trials stays below a target Sharpe | Bailey et al. (2014) |
+| SPA | Test that the best strategy does not beat the benchmark (zero), stationary bootstrap | Hansen (2005) |
+| N_eff | `(Σλ)² / Σλ²` on eigenvalues of the IS return correlation matrix; clustering count as robustness (D12) | — |
+| Best-of-N curve | For each N on a log grid: draw B subsets of size N from the pool without replacement, pick the eligible strategy with the highest IS Sharpe, record its IS and OOS Sharpe and excess Sharpe; report median and 5–95% band. N values above one tenth of the pool being drawn from are dropped (D29) | — |
+
+DSR is reported twice: with N = raw trial count and with N = N_eff. The gap between them is a result.
+
+**Intervals (D29).** The 5–95% band of a best-of-N curve describes variation across subsets, not sampling uncertainty about the market. Confidence intervals for the IS–OOS gap and for detector AUC come from a cluster bootstrap that resamples whole (instrument, era) clusters; on signal-free data the cluster is the synthetic path. Index-level results (two correlated instruments) are reported as point values without intervals.
+
+## 8. Experiments
+
+Each experiment is a module in `runner/experiments/` with a named config.
+
+| # | Inputs | Procedure | Outputs |
+| --- | --- | --- | --- |
+| E1 | Grid and LLM pools; signal-free data | Best-of-N curve of IS and OOS Sharpe vs N; overlay the expected-max formula and the √(2·ln N) bound | Fig 1 |
+| E2 | Same pools; real index and stock data | Same sweep per instrument; summary across instruments | Fig 2, Table 1 |
+| E3 | Grid pool vs LLM pool, subsampled to equal N | Best-of-N Sharpe against the expected-maximum formula at raw N and at N_eff (H3a); N_eff ratio (H3b); PBO, DSR (raw and N_eff); complexity distributions, descriptive only (D26) | Fig 3, Table 2 |
+| E4 | LLM pool split by cell | IS–OOS gap, validity rate, N_eff per raw N, duplicate rate, dispersion of trial Sharpes, complexity (descriptive) per model, style, temperature; plain vs guardrailed paired by prompt | Fig 4 |
+| E5 | Trial logs from E2–E4 | Train and evaluate detector vs three single-feature baselines (D30) | Table 3, Fig 5 |
+| R | As above | Cost levels, minute bars, alternative split dates, the two robustness labels (D24), free-code subset, with/without `min_is_trades`, N_eff by clustering, `sign_flip` data (D28), named vs instrument-blind prompt pools (D32), detector with complexity features (D26) | Appendix |
+
+Development runs use eras E-A to E-C. The final run uses E-H once.
+
+## 9. LLM generator
+
+1. **Plan.** Expand config into cells; for each cell, a list of (prompt_id, sample index) work items until `per_cell` items are scheduled. Prompts are cycled evenly.
+2. **Call.** One call returns one strategy. Calls within a cell are independent; nothing from earlier outputs or backtests is fed back (D15, D16).
+3. **Log.** Write the call to `llm_calls.jsonl` before parsing.
+4. **Parse and validate.** Extract JSON; run two-stage validation; record reasons.
+5. **Store.** Append to `strategies.parquet` whether valid or not.
+
+**Instrument-blind sub-pool (D32).** A separate pool is generated from the blind twins of the prompt bank, at the plain style and one temperature, with the same pipeline. It is backtested like any other pool and compared with the matching named cell in robustness set R.
+
+Resumability: work items are keyed by (cell, prompt_id, sample index). Completed keys are skipped on restart. A budget guard stops scheduling when estimated spend reaches `llm.budget_usd`.
+
+Provider adapters implement one interface (`API.md` §1.5). Structured-output modes are off for every provider in the main pool (D31): the schema is given in the system prompt and the response is parsed from text. The setting is still logged per call, and config validation rejects a pool whose models differ in it. Where a provider reports a model version in the response, it is compared with the pinned one and a mismatch fails the call.
+
+## 10. Detector
+
+- **Population:** top 5% by IS Sharpe within each (pool, instrument, era), eligible trials only (D17).
+- **Features:** `is_trades`, `is_turnover`, `param_sensitivity`, `is_sharpe`, `is_skew`, `is_kurt`, `is_max_dd`, generator type (one-hot). Complexity measures are not in the primary set (D26); a secondary model adding `n_params`, `n_indicators` and `n_conditions` is reported under robustness.
+- **Label:** primary `oos_excess_sharpe <= 0` (D24); robustness `oos_sharpe <= 0` and `oos_sharpe < 0.5 * is_sharpe`.
+- **Splits:** time-based (train E-A + E-B, validate E-C, test E-H) and instrument-based (grouped K-fold by instrument within development eras). A unit test fails if any split function shuffles rows without a group or time key.
+- **Models:** L2 logistic regression on standardised features; depth-3 decision tree. Baselines: three single-feature logistic regressions, on DSR, on `is_sharpe` and on `is_trades` (D30).
+- **Evaluation:** ROC AUC with cluster-bootstrap confidence interval (clusters are (instrument, era); D29), Brier score, reliability curve, coefficients / permutation importance.
+
+Feature scalers are fitted on the training split only.
+
+## 11. Holdout guard
+
+- Holdout bars are stored under `artifacts/data/holdout/`.
+- `data.store.load_bars()` never reads that directory. Only `load_bars_with_holdout()` does, and it requires a `HoldoutToken`.
+- A `HoldoutToken` is issued only by `alpha holdout run`, which checks: `docs/PREREGISTRATION.md` is committed and marked final; the working tree is clean; `holdout_ledger.json` does not exist.
+- On issue, the ledger is written with timestamp, git commit, pre-registration hash and run ID. A second attempt fails.
+- The REST service has no code path that takes a token. It serves E-H results only by reading a completed run.
+
+This is a guard against mistakes, not against a determined user. The ledger and the git history are the evidence.
+
+## 12. Reproducibility
+
+- One root seed per run. Component seeds are derived with `numpy.random.SeedSequence(root).spawn()` in a fixed order; no global RNG.
+- `run.json` stores git commit, dirty flag, data manifest hash, pool IDs, package lockfile hash and seeds. Runs from a dirty tree are marked and excluded from the figure pipeline.
+- Parquet writes use a fixed row order and compression so identical inputs give byte-identical files where the format allows; where it does not, equality is checked on content hashes of the data.
+- LLM outputs are not reproducible by re-calling the API. Reproducibility for the LLM arm means: the archived pool is the input.
+
+## 13. Error handling and logging
+
+- Structured logs (JSON lines) per run under the run directory; human-readable to the console.
+- A failing trial is recorded with `status = error` and the run continues. A run fails only on infrastructure errors (missing data, schema mismatch, disk).
+- Secrets are redacted by the logger; a test asserts that no configured secret value appears in any artifact.
+
+## 14. Performance
+
+Indicators are computed once per (instrument, indicator type, parameters) and cached within a run, since many strategies share them. Trials are parallelised across processes by instrument. Returns matrices are `float32`. PBO with S = 16 evaluates 12,870 combinations and should be vectorised over strategies.

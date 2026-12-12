@@ -1,0 +1,369 @@
+# API — Internal Python API and REST Service
+
+Part 1 defines the Python interfaces between components. Part 2 defines the local REST service the dashboard uses. Part 3 lists the CLI, which is the primary way to run the pipeline.
+
+Signatures are contracts: the agent may add private helpers but must not change these without updating this file.
+
+---
+
+## Part 1 — Internal Python API
+
+### 1.1 Data layer (`alphaillusion.data`)
+
+```python
+class Instrument(BaseModel):
+    symbol: str                      # e.g. "NIFTY 50", "RELIANCE", "NIFTY-FUT"
+    kind: Literal["index", "stock", "future"]
+    exchange: str
+    source_ref: dict                 # adapter-specific, e.g. {"instrument_token": 256265}
+
+class DataSource(Protocol):
+    name: str
+    def list_instruments(self, universe: UniverseConfig) -> list[Instrument]: ...
+    def fetch_bars(self, instrument: Instrument, interval: Interval,
+                   start: date, end: date) -> pd.DataFrame: ...   # columns per SDD 5.1
+```
+
+```python
+# store.py
+def load_bars(symbol: str, interval: Interval = "day",
+              start: date | None = None, end: date | None = None,
+              dataset: str = "real") -> pd.DataFrame
+    # Never returns rows on or after splits.holdout_start. dataset may be "synth:<synth_id>".
+
+def load_bars_with_holdout(symbol: str, interval: Interval, token: HoldoutToken) -> pd.DataFrame
+
+# manifest.py
+def write_manifest() -> Manifest
+def verify_manifest() -> list[ManifestMismatch]      # empty list = verified
+def manifest_hash() -> str
+
+# checks.py
+def run_checks(symbols: list[str] | None = None) -> CheckReport
+```
+
+### 1.2 Signal-free data (`alphaillusion.synth`)
+
+```python
+def build_synth(method: Literal["shuffle", "gaussian", "sign_flip"], source_symbol: str,
+                n_paths: int, seed: int) -> str      # returns synth_id
+```
+
+A synthetic path has the same dates and columns as its source so eras apply unchanged.
+
+### 1.3 Strategy spec (`alphaillusion.spec`)
+
+```python
+class StrategySpec(BaseModel): ...                    # STRATEGY_SPEC.md
+
+class ValidationResult(BaseModel):
+    valid: bool
+    reasons: list[str]                                # machine-readable codes
+    spec: StrategySpec | None
+
+def parse_and_validate(raw: str | dict) -> ValidationResult
+def canonical_json(spec: StrategySpec) -> str
+def spec_hash(spec: StrategySpec) -> str              # 16 hex chars
+def complexity(spec: StrategySpec) -> Complexity      # n_params, n_indicators, n_conditions, depth
+def perturbations(spec: StrategySpec, pct: float) -> list[StrategySpec]
+def export_json_schema(path: Path) -> None
+```
+
+### 1.4 Backtester (`alphaillusion.backtest`)
+
+```python
+class BacktestResult(BaseModel):
+    status: Literal["ok", "no_trades", "not_applicable", "error"]
+    returns: np.ndarray | None        # daily net returns over IS + OOS, float32
+    positions: np.ndarray | None      # -1, 0, 1 per day
+    is_stats: SegmentStats | None     # includes exposure and excess_sharpe (SDD 6.7)
+    oos_stats: SegmentStats | None
+    direction_applied: str
+    error: str | None
+
+def run_backtest(spec: StrategySpec, bars: pd.DataFrame, era: Era,
+                 costs: CostModel, instrument_kind: str) -> BacktestResult
+
+def run_many(specs: Sequence[StrategySpec], bars: pd.DataFrame, era: Era,
+             costs: CostModel, instrument_kind: str) -> list[BacktestResult]
+    # Shares the indicator cache across specs. Must equal run_backtest applied one by one.
+
+def compute_indicator(bars: pd.DataFrame, ind: IndicatorSpec) -> np.ndarray
+class CostModel:
+    def cost(self, side: Literal["buy", "sell"], notional: float) -> float
+```
+
+### 1.5 Generators (`alphaillusion.generators`)
+
+```python
+def generate_grid_pool(cfg: GridConfig) -> str                 # returns pool_id
+def generate_llm_pool(cfg: LLMConfig, resume: bool = True) -> str
+def load_pool(pool_id: str, valid_only: bool = True) -> pd.DataFrame
+
+class LLMProvider(Protocol):
+    name: str
+    def generate(self, model: str, system: str, user: str, temperature: float,
+                 max_output_tokens: int, json_schema: dict | None) -> LLMResponse: ...
+
+class LLMResponse(BaseModel):
+    text: str
+    reported_model: str | None
+    input_tokens: int | None
+    output_tokens: int | None
+    finish_reason: str | None
+    raw: dict                                                   # full provider payload
+```
+
+Adapters: `AnthropicProvider`, `OpenAIProvider`, `GoogleProvider`, and `ReplayProvider`, which serves recorded responses for tests.
+
+### 1.6 Metrics (`alphaillusion.metrics`)
+
+```python
+def sharpe(returns: np.ndarray, periods: int = 252) -> float
+def exposure(positions: np.ndarray) -> float
+def excess_sharpe(returns: np.ndarray, positions: np.ndarray,
+                  benchmark_returns: np.ndarray, periods: int = 252) -> float   # SDD 6.7
+def cluster_bootstrap(df: pd.DataFrame, statistic: Callable[[pd.DataFrame], float],
+                      cluster: Sequence[str], draws: int, seed: int) -> BootstrapResult   # D29
+def expected_max_sharpe(n_trials: float, sharpe_std: float) -> float
+def sqrt_2lnN(n_trials: float) -> float
+def psr(sr: float, sr_benchmark: float, n_obs: int, skew: float, kurt: float) -> float
+def dsr(sr: float, n_trials: float, sharpe_std: float,
+        n_obs: int, skew: float, kurt: float) -> float
+def pbo_cscv(returns: np.ndarray, blocks: int = 16) -> PBOResult     # returns: T x N matrix
+def min_btl(n_trials: float, target_sharpe: float) -> float           # years
+def spa_test(returns: np.ndarray, bootstrap: int, mean_block: float, seed: int) -> SPAResult
+def n_eff(returns: np.ndarray, method: str = "participation_ratio") -> float
+def best_of_n_curve(trials: pd.DataFrame, n_grid: Sequence[int],
+                    draws: int, seed: int, max_n_fraction: float = 0.1) -> pd.DataFrame
+    # N values above max_n_fraction * len(trials) are dropped (D29).
+```
+
+Conventions: `psr` and `dsr` take **non-annualised** Sharpe and `kurt` as raw kurtosis (normal = 3). `sharpe()` returns annualised. Converting between them is the caller's job and is covered by tests.
+
+### 1.7 Runner (`alphaillusion.runner`)
+
+```python
+def run_experiment(config_path: Path, force: bool = False) -> str     # returns run_id
+def load_trials(run_id: str, filters: dict | None = None) -> pd.DataFrame
+def load_returns(run_id: str, dataset: str, instrument: str, era: str) -> pd.DataFrame
+def list_runs() -> list[RunInfo]
+def run_holdout(config_path: Path, token: HoldoutToken) -> str
+```
+
+### 1.8 Detector (`alphaillusion.detector`)
+
+```python
+def build_dataset(run_ids: list[str], cfg: DetectorConfig) -> pd.DataFrame
+def time_split(df, cfg) -> Split
+def instrument_folds(df, cfg) -> list[Split]
+def train(df_train, model: str) -> FittedModel
+def evaluate(model: FittedModel, df_test, bootstrap: int, seed: int,
+             cluster: Sequence[str] = ("instrument", "era")) -> Evaluation
+```
+
+`model` names come from `detector.models`, `detector.baselines` and `detector.robustness_models` in `CONFIG.md`. Intervals resample whole clusters (D29).
+
+### 1.9 Figures (`alphaillusion.figures`)
+
+```python
+def build_all(out_dir: Path) -> list[Path]
+def build(fig_id: Literal["fig1","fig2","fig3","fig4","fig5","table1","table2","table3"],
+          out_dir: Path) -> list[Path]
+```
+
+Each figure module also writes the exact plotted data as CSV next to the PDF.
+
+---
+
+## Part 2 — REST service
+
+### 2.1 Conventions
+
+- Framework: FastAPI. Base path `/api/v1`. Bound to `127.0.0.1`. No authentication; it must not be exposed beyond localhost.
+- JSON only. Timestamps ISO 8601 with offset. Dates `YYYY-MM-DD`.
+- NaN and infinity are serialised as `null`.
+- OpenAPI document at `/api/v1/openapi.json`; the dashboard's TypeScript types are generated from it.
+- **Pagination:** `?limit=` (default 100, max `api.max_page_size`) and `?offset=`. List responses use:
+
+```json
+{ "items": [], "total": 0, "limit": 100, "offset": 0 }
+```
+
+- **Sorting:** `?sort=field` or `?sort=-field`.
+- **Errors:**
+
+```json
+{ "error": { "code": "not_found", "message": "Run e3-1a2b3c4d5e not found", "details": {} } }
+```
+
+| HTTP | `code` | When |
+| --- | --- | --- |
+| 400 | `bad_request` | Invalid query or body |
+| 403 | `holdout_locked` | Holdout results requested before the holdout run exists |
+| 403 | `not_allowed` | Action is CLI-only (D20) |
+| 404 | `not_found` | Unknown ID |
+| 409 | `conflict` | Identical run already exists or is running |
+| 422 | `validation_error` | Body fails schema validation |
+| 500 | `internal` | Unexpected error |
+
+### 2.2 Endpoints
+
+#### System
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/health` | `{status, version, git_commit, artifacts_dir}` |
+| GET | `/summary` | Counts of instruments, pools, strategies, runs, trials; data manifest hash; holdout status |
+| GET | `/config/{name}` | A named config, resolved, with secrets absent |
+| GET | `/decisions` | Parsed summary table of `DECISIONS.md` |
+
+#### Data
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/data/manifest` | Files, hashes, row counts, fetch time, universe, verification state |
+| GET | `/data/instruments` | Instruments with kind, first and last bar, bar count |
+| GET | `/data/checks` | Check report; filter `?status=fail&symbol=` |
+| GET | `/data/bars/{symbol}` | Bars; `?interval=day&from=&to=`. Never returns holdout dates |
+| GET | `/data/synth` | Signal-free datasets |
+| GET | `/data/synth/{synth_id}/bars/{symbol}` | Synthetic bars; `?path=0` |
+
+#### Pools and strategies
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/pools` | Pools with generator, counts, validity rate |
+| GET | `/pools/{pool_id}` | Pool detail with per-cell breakdown and invalid-reason counts |
+| GET | `/pools/{pool_id}/strategies` | Paginated; filters `valid`, `provider`, `model`, `prompt_style`, `temperature`, `prompt_id`, `spec_hash` |
+| GET | `/pools/{pool_id}/strategies/{item_id}` | One item: spec, complexity, validation result |
+| GET | `/pools/{pool_id}/calls/{call_id}` | The verbatim LLM request and response |
+| GET | `/pools/{pool_id}/distributions` | Histograms of complexity measures by group; `?by=model|prompt_style|temperature|generator` |
+| GET | `/prompts` | The prompt bank and guardrail text, with versions |
+
+#### Runs and trials
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/runs` | Runs with experiment, status, times, trial count |
+| POST | `/runs` | Starts a development run; see 2.3 |
+| GET | `/runs/{run_id}` | `run.json` plus resolved config and progress |
+| GET | `/runs/{run_id}/trials` | Paginated trial log; filters on any identity, provenance or setting column, plus `min_is_sharpe`, `eligible`, `status` |
+| GET | `/runs/{run_id}/trials/{trial_id}` | One trial with its spec |
+| GET | `/runs/{run_id}/trials/{trial_id}/series` | Daily returns, cumulative equity and positions, with the IS/OOS boundary |
+| GET | `/runs/{run_id}/scatter` | Down-sampled IS vs OOS Sharpe points; `?group_by=&max_points=5000` |
+
+#### Metrics
+
+All take `?instrument=&dataset=&era=&cost_profile=` and, where relevant, `?group_by=`.
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/runs/{run_id}/metrics/best-of-n` | N, median and band of IS and OOS Sharpe, theoretical expected max and bound |
+| GET | `/runs/{run_id}/metrics/pbo` | PBO, logit distribution, performance-degradation fit |
+| GET | `/runs/{run_id}/metrics/dsr` | DSR of the best strategy with raw N and with N_eff |
+| GET | `/runs/{run_id}/metrics/neff` | N, N_eff, eigenvalue spectrum |
+| GET | `/runs/{run_id}/metrics/spa` | SPA p-values |
+| GET | `/runs/{run_id}/metrics/summary` | One row per group: the Table 2 quantities |
+
+#### Detector
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/detectors` | Trained detectors |
+| GET | `/detectors/{detector_id}` | Models, coefficients, split definition, population size |
+| GET | `/detectors/{detector_id}/evaluation` | AUC with interval, Brier, ROC points, reliability curve, per model and split |
+
+#### Figures and holdout
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/figures` | Paper figures and tables with build time and source run IDs |
+| GET | `/figures/{fig_id}` | Metadata and plotted data |
+| GET | `/figures/{fig_id}/file` | The PDF or PNG; `?format=png` |
+| GET | `/holdout/status` | `{locked: bool, prereg_committed: bool, ledger: null | {...}}` |
+
+### 2.3 Starting a run
+
+```
+POST /api/v1/runs
+{ "config": "experiments/e3_grid_vs_llm.yaml", "force": false }
+```
+
+Rules:
+
+- `config` must be a file under `configs/experiments/`. Inline overrides are not accepted: every run must be reproducible from a committed file.
+- Rejected with `403 not_allowed` if the config is `holdout_final.yaml`, if it would trigger LLM generation, or if `api.allow_run_start` is false.
+- The run executes as a background subprocess running the same CLI command. Response: `202` with `{run_id, status: "queued"}`.
+- Progress is polled through `GET /runs/{run_id}`, which reports `status` (`queued`, `running`, `done`, `failed`), `trials_done`, `trials_total` and the last log lines.
+- One run at a time; a second request while one is running returns `409`.
+
+There are no update or delete endpoints. Artifacts are removed only through the CLI.
+
+### 2.4 Example responses
+
+`GET /runs/{run_id}/metrics/best-of-n?instrument=NIFTY%2050&dataset=real&era=E-C&cost_profile=realistic&group_by=generator`
+
+```json
+{
+  "groups": [
+    {
+      "key": { "generator": "llm" },
+      "points": [
+        { "n": 100, "is_median": null, "is_p05": null, "is_p95": null,
+          "oos_median": null, "oos_p05": null, "oos_p95": null,
+          "expected_max": null, "bound": null }
+      ]
+    }
+  ],
+  "draws": 1000,
+  "min_is_trades": 10
+}
+```
+
+(Values shown as `null` here are numbers in real responses.)
+
+`GET /runs/{run_id}/trials/{trial_id}`
+
+```json
+{
+  "trial_id": "t-000123", "run_id": "e3-1a2b3c4d5e", "pool_id": "llm-pilot-9f8e7d6c5b",
+  "spec_hash": "a1b2c3d4e5f60718", "generator": "llm",
+  "provider": "anthropic", "model": "<pinned version>", "prompt_id": "p001",
+  "prompt_style": "plain", "temperature": 0.7,
+  "instrument": "NIFTY 50", "dataset": "real", "era": "E-C", "cost_profile": "realistic",
+  "status": "ok", "eligible": true,
+  "is": { "sharpe": null, "exposure": null, "excess_sharpe": null, "trades": null, "turnover": null, "skew": null, "kurt": null, "max_dd": null },
+  "oos": { "sharpe": null, "exposure": null, "excess_sharpe": null, "trades": null, "max_dd": null },
+  "complexity": { "n_params": 5, "n_indicators": 2, "n_conditions": 3, "depth": 2 },
+  "param_sensitivity": null,
+  "spec": { "spec_version": 1 }
+}
+```
+
+---
+
+## Part 3 — CLI
+
+Entry point `alpha`. Every command accepts `--config` where relevant and exits non-zero on failure.
+
+| Command | Purpose |
+| --- | --- |
+| `alpha data login` | Kite browser login; stores the day's access token |
+| `alpha data fetch [--interval day|minute] [--refetch]` | Fetch bars; resumable |
+| `alpha data check` | Run data checks |
+| `alpha data freeze` | Split dev/holdout, write hash manifest |
+| `alpha data verify` | Recompute and compare hashes |
+| `alpha synth build` | Build signal-free datasets |
+| `alpha spec validate <file>` | Validate a spec; print hash and complexity |
+| `alpha spec export-schema` | Write `schemas/strategy_spec.v1.json` |
+| `alpha gen grid` | Build the grid pool |
+| `alpha gen probe` | One call per model and temperature to confirm settings are accepted |
+| `alpha gen llm [--dry-run]` | Build or resume the LLM pool; `--dry-run` prints the plan and cost estimate |
+| `alpha run <experiment.yaml> [--force]` | Run a development experiment |
+| `alpha detector train` / `alpha detector eval` | Train and evaluate the detector |
+| `alpha holdout status` | Show guard state |
+| `alpha holdout run` | The single final run; asks for typed confirmation |
+| `alpha figures build [fig_id]` | Build paper figures and tables |
+| `alpha repro` | Verify manifest, then rebuild all metrics, figures and tables from stored trial logs |
+| `alpha serve` | Start the REST service |

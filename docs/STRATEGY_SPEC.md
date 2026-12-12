@@ -1,0 +1,167 @@
+# STRATEGY_SPEC — The Strategy Specification
+
+Both generators emit this JSON format. One schema validates both. One backtester runs both. That shared path is what makes the grid-vs-LLM comparison fair.
+
+The schema's source of truth is the pydantic model in `alphaillusion/spec/schema.py`; a JSON Schema file is exported from it to `schemas/strategy_spec.v1.json` and is what the LLM is shown.
+
+## 1. Design constraints
+
+- **Closed vocabulary.** A fixed list of indicators and operators. No free expressions, no code.
+- **No look-ahead by construction.** Every operand refers to data at or before the signal bar.
+- **Daily bars, one instrument.** A spec describes logic; the instrument is bound at backtest time.
+- **Countable complexity.** The number of free parameters is computed mechanically from the spec.
+
+## 2. Structure
+
+```json
+{
+  "spec_version": 1,
+  "name": "RSI dip with trend filter",
+  "description": "Buy oversold dips while above the 200-day average.",
+  "direction": "long_only",
+  "indicators": [
+    { "id": "rsi14",  "type": "rsi", "input": "close", "params": { "period": 14 } },
+    { "id": "sma200", "type": "sma", "input": "close", "params": { "period": 200 } }
+  ],
+  "entry": {
+    "op": "and",
+    "args": [
+      { "op": "lt", "left": { "ref": "rsi14" }, "right": { "const": 30 } },
+      { "op": "gt", "left": { "price": "close" }, "right": { "ref": "sma200" } }
+    ]
+  },
+  "exit": {
+    "op": "gt", "left": { "ref": "rsi14" }, "right": { "const": 55 }
+  },
+  "risk": { "stop_loss_pct": 5.0, "take_profit_pct": null, "max_holding_days": 20 }
+}
+```
+
+## 3. Fields
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `spec_version` | int | yes | Must equal `1` |
+| `name` | string | yes | 1–80 characters |
+| `description` | string | no | ≤ 300 characters; never parsed |
+| `direction` | enum | yes | `long_only` or `long_short` |
+| `indicators` | array | yes | 1–8 items; unique `id`s |
+| `entry` | condition | yes | Long entry condition |
+| `exit` | condition | yes | Long exit condition |
+| `short_entry`, `short_exit` | condition | only if `long_short` | Required for `long_short`, forbidden otherwise |
+| `risk` | object | no | All members optional and nullable |
+
+### Indicators
+
+| `type` | `params` | Output |
+| --- | --- | --- |
+| `sma`, `ema` | `period` 2–400 | Moving average of `input` |
+| `rsi` | `period` 2–100 | 0–100 |
+| `roc` | `period` 1–400 | Percent change over `period` |
+| `stddev` | `period` 2–400 | Rolling standard deviation of returns |
+| `zscore` | `period` 5–400 | (input − mean) / std |
+| `atr` | `period` 2–100 | Average true range |
+| `highest`, `lowest` | `period` 2–400 | Rolling max / min of `input` over the **previous** `period` bars, excluding the current bar |
+| `macd` | `fast` 2–100, `slow` 3–400, `signal` 2–100; `fast < slow` | Component selected by `output`: `line`, `signal`, `hist` |
+| `bbands` | `period` 5–400, `k` 0.5–4.0 | Component selected by `output`: `upper`, `middle`, `lower` |
+
+`input` is one of `open`, `high`, `low`, `close`, `volume`; default `close`. `atr` ignores `input`. `volume` is invalid for index instruments, which have no volume; such specs are valid but are marked `not_applicable` for indices at backtest time.
+
+### Conditions
+
+A condition is either a comparison or a logical node.
+
+| `op` | Shape | Meaning |
+| --- | --- | --- |
+| `gt`, `lt`, `ge`, `le` | `left`, `right` operands | Comparison on the signal bar |
+| `cross_above`, `cross_below` | `left`, `right` operands | Left crosses right between the previous bar and the signal bar |
+| `and`, `or` | `args`: 2–6 conditions | Logical combination |
+| `not` | `arg`: one condition | Negation |
+
+Maximum nesting depth: 4. Maximum comparisons per spec: 12.
+
+### Operands
+
+| Form | Meaning |
+| --- | --- |
+| `{ "ref": "<indicator id>" }` | Indicator value |
+| `{ "price": "open" \| "high" \| "low" \| "close" }` | Price on the signal bar |
+| `{ "const": <number> }` | Constant |
+
+Any operand except `const` may carry `"lag": k` with k in 0–20, meaning the value *k* bars before the signal bar. A comparison of two `const` operands is invalid.
+
+### Risk
+
+| Member | Range | Behaviour |
+| --- | --- | --- |
+| `stop_loss_pct` | 0.5–50 | Exit when the close is this far against the entry price |
+| `take_profit_pct` | 0.5–200 | Exit when the close is this far in favour |
+| `max_holding_days` | 1–250 | Exit after this many bars in the position |
+
+Risk exits are evaluated on closes and filled at the next open, like every other signal.
+
+## 4. Validation
+
+Validation is two-stage. Both stages run for both generators.
+
+1. **Schema:** types, ranges, enums, required fields.
+2. **Semantic:** every `ref` resolves; no unused indicators; `fast < slow`; depth and count limits; `long_short` has both short conditions.
+
+Result is `valid` or `invalid` with a list of machine-readable reason codes (e.g. `unknown_ref`, `param_out_of_range`, `unused_indicator`, `not_json`). Reason codes are logged because the mix of failure reasons per model is a reportable result.
+
+## 5. Canonical form and hash
+
+`spec_hash` identifies a strategy's logic.
+
+1. Drop `name` and `description`.
+2. Rename indicator ids to `i0, i1, …` in order of first use; update refs.
+3. Sort `args` of `and`/`or` by their canonical JSON string.
+4. Serialise with sorted keys, no whitespace, numbers in shortest round-trip form.
+5. `spec_hash` = first 16 hex characters of SHA-256 of that string.
+
+Two LLM outputs with the same `spec_hash` are the same strategy. Duplicates stay in the pool and the trial log, since a user would see them, and are flagged by the shared hash.
+
+## 6. Complexity measures
+
+Computed by `alphaillusion/spec/complexity.py` and stored per strategy.
+
+| Measure | Definition |
+| --- | --- |
+| `n_params` | Count of free numeric values: every indicator parameter, every `const`, every non-zero `lag`, every non-null risk member |
+| `n_indicators` | Length of `indicators` |
+| `n_conditions` | Count of comparison nodes across all condition trees |
+| `depth` | Maximum nesting depth of any condition tree |
+
+`n_params` is the "number of parameters" in the plan and the paper.
+
+## 7. Parameter perturbation
+
+For the `param_sensitivity` feature, each free numeric value is moved by −10% and +10% in turn (integers rounded away from the original, clipped to the valid range), one at a time. Perturbed specs that fail validation are skipped. See `SDD.md` §6.4.
+
+## 8. Grid families
+
+The grid generator emits specs from these families. Parameter ranges live in `configs/grid.yaml`.
+
+| Family | Free parameters |
+| --- | --- |
+| SMA / EMA crossover | fast, slow |
+| Price vs moving average | period |
+| RSI mean reversion | period, entry level, exit level |
+| Bollinger reversion | period, k |
+| Donchian breakout | entry lookback, exit lookback |
+| Momentum (ROC) | period, threshold |
+| MACD signal cross | fast, slow, signal |
+
+Every base combination is crossed with a risk overlay (D23): `stop_loss_pct` in {none, 5, 10} and `max_holding_days` in {none, 20}. A non-null overlay member counts toward `n_params` like any other risk member.
+
+## 9. What the LLM is told
+
+The LLM generator's system message contains: the task ("return one strategy as JSON matching this schema"), the exported JSON Schema, and one neutral formatting example that is not a sensible strategy, so it cannot anchor the model. The user message is the novice prompt. Provider structured-output modes are not used (D31); the schema in the system message is the only format guidance. The exact text is versioned in `prompts/` and published with the paper.
+
+## 10. Free-code subset (robustness only)
+
+For D6's robustness subset, the model returns a Python function `signals(df) -> pd.Series` of target positions in {−1, 0, 1}. It runs in a subprocess with no network, a CPU and memory limit, and a whitelist of imports (`numpy`, `pandas`). A look-ahead test (truncate the future, confirm past signals do not change) rejects offending code. `n_params` for free code is the count of numeric literals in the function body, excluding 0 and 1.
+
+## 11. Versioning
+
+Any change to vocabulary, ranges or canonicalisation bumps `spec_version` and invalidates stored hashes. After the first LLM pool is generated the spec is frozen for the paper.
