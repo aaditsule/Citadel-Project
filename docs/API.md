@@ -63,6 +63,7 @@ class ValidationResult(BaseModel):
 
 def parse_and_validate(raw: str | dict) -> ValidationResult
 def canonical_json(spec: StrategySpec) -> str
+def spec_from_canonical(text: str) -> StrategySpec   # same hash; named "canonical"
 def spec_hash(spec: StrategySpec) -> str              # 16 hex chars
 def complexity(spec: StrategySpec) -> Complexity      # n_params, n_indicators, n_conditions, depth
 def perturbations(spec: StrategySpec, pct: float) -> list[StrategySpec]

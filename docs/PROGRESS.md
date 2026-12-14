@@ -9,9 +9,9 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 started |
-| Next task | M2.2; M1.1 and M3.1 are also unblocked |
+| Next task | M2.3; M1.1 and M3.1 are also unblocked |
 | Blockers | None |
-| Awaiting owner | Confirm proposed decisions D11–D22 (`DECISIONS.md`); Kite Connect app and API keys for the three LLM providers |
+| Awaiting owner | Confirm proposed decisions D11–D22 and D36 (`DECISIONS.md`); review the reason-code table (`STRATEGY_SPEC.md` §4); Kite Connect app and API keys for the three LLM providers |
 
 ## Component gates
 
@@ -89,7 +89,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Task | Summary | Status | Date | Notes |
 | --- | --- | --- | --- | --- |
 | M2.1 | Pydantic models and two-stage validation with reason codes | Done | 2026-12-14 | T-S1 passes on 10 valid and 61 invalid fixtures; every one of the 23 reason codes has a fixture. D33–D35 |
-| M2.2 | Canonical form and hash | Not started | | |
+| M2.2 | Canonical form and hash | Done | 2026-12-14 | T-S2, T-S3, T-S4 pass; the document's example matches a hand-derived canonical string. D36 proposed |
 | M2.3 | Complexity measures | Not started | | |
 | M2.4 | JSON Schema export | Not started | | |
 
@@ -221,6 +221,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Q3 | Which Kite Connect plan is the account on, and does it include historical data? | 2026-12-09 | |
 | Q4 | Budget ceiling for LLM generation across pilot and scale-up | 2026-12-09 | |
 | Q5 | Does H3b's direction (LLM pool has lower N_eff than the grid) stand after the signal-free pilot? (L5) | 2026-12-12 | |
+| Q6 | Confirm or change D36: indicators with equal definitions count as one in the spec hash | 2026-12-14 | |
 
 ## Discoveries and deviations
 
@@ -239,6 +240,7 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-14 | `CONFIG.md` did not state how `extends` merges or which keys an experiment file may have | `CONFIG.md` §2 | Merge rules written down; experiment files carry only `extends`, `experiment`, `seed`, `pools` until M6 adds more |
 | 2026-12-14 | `SDD.md` §2 placed seeds under `runner/`, but the synthetic-data and generator components also need seeds and IDs and must not import the runner | `SDD.md` §2, `API.md` §1.11 | `seeds.py`, `ids.py`, `log.py` are top-level modules of the package |
 | 2026-12-14 | `STRATEGY_SPEC.md` did not say how depth is counted, whether unknown fields are errors, how `14.0` and `null` are treated, where `output` sits, or what the full reason-code list is | `STRATEGY_SPEC.md` §3–4, `DECISIONS.md` | Owner decided D33–D35; `output` placement and the 23 reason codes written into `STRATEGY_SPEC.md` |
+| 2026-12-14 | The canonical-form steps in `STRATEGY_SPEC.md` §5 are circular (ids depend on argument order, argument order on ids), and canonical JSON cannot be parsed back as a spec because it has no `name` | `STRATEGY_SPEC.md` §5, `API.md` §1.3, `DECISIONS.md` | Procedure pinned down in §5; D36 proposed; `spec_from_canonical` added for the round trip in T-S4 |
 | 2026-12-14 | One `uv run pytest` call hung for five minutes and was killed; the same tests pass in about a second on every later run, with and without `uv run` | — | Not reproduced; watch for a repeat |
 | 2026-12-14 | ruff 0.17 formats Python code blocks inside Markdown, which would rewrite the samples in `docs/API.md` | — | `*.md` excluded from ruff in `pyproject.toml` |
 
@@ -248,6 +250,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-14 | M2.2 | `spec/canonical.py`: `canonical_form`, `canonical_json`, `spec_hash`, `spec_from_canonical`. Tests: a canonical string derived by hand for the document's example, 12 presentation changes that must not move the hash, 18 logic changes that must, and property tests over generated specs (`tests/helpers/spec_strategies.py`, a hypothesis generator of valid specs that later backtester tests will reuse). Implementation choices: own compact serialiser so number formatting is under control; whole-number floats below 1e15 are written as integers; `tests` added to pytest's `pythonpath` so test helpers can be imported | M2.3 |
 | 2026-12-14 | M2.1 | `spec/schema.py`: frozen pydantic models that hold every rule a JSON Schema can express (one model per indicator shape, conditions discriminated by `op`, operands by which key is present). `spec/validation.py`: `parse_and_validate`, the `Reason` codes, and the semantic stage. `spec/tree.py`: condition-tree walkers shared with later tasks. Fixtures under `tests/fixtures/specs/`, hand-written; invalid ones are named `<reason>__<what>.json`. The valid set already covers every indicator, output, input, operator and operand form, which M2.4 asked for. Implementation choices: reason-code names and granularity (owner to review the table in `STRATEGY_SPEC.md` §4); a spec that fails the semantic stage returns `spec=None`; duplicate JSON keys are rejected; no upper limit on indicator `id` length | M2.2 |
 | 2026-12-14 | M0.3, M0.4 | `cli.py`: Typer app with every command of `API.md` Part 3 as a stub. `log.py`: console and JSON-lines handlers that redact secret values. `seeds.py`: `SeedSequence(root).spawn()` in a fixed, named order. `ids.py`: canonical JSON, SHA-256 content hash, `<name>-<10 hex>` IDs. Implementation choices: stubs exit with code 1; ID names are restricted to lower-case letters, digits, `-` and `_`; canonical JSON refuses NaN and non-JSON types. New dependencies: `typer` and `numpy` (both D19) | M2.1 |
 | 2026-12-14 | M0.2 | Config system in `alphaillusion.config`: `models.py` (one frozen pydantic model per section, unknown keys forbidden), `loader.py` (`extends` deep merge, duplicate-key rejection), `resolved.py` (deterministic YAML, LF), `env.py` (secrets as `SecretStr`; never part of `Config`). Wrote `configs/base.yaml`, `costs.yaml`, `grid.yaml`, `llm.yaml` and seven experiment files. Implementation choices: model defaults mirror the `CONFIG.md` tables and a test pins `base.yaml` to them; `costs`, `grid`, `llm` have no code defaults; all experiment files use seed 20261209 (the `CONFIG.md` example) and pool names `grid-main` / `llm-pilot`, to be revisited by the owner before real runs; extra sanity rules on eras listed in `CONFIG.md` §4. `holdout_final.yaml` exists only as a stub config so the documented file set loads; nothing reads holdout data. New dependencies: `pydantic` (D19), `pyyaml` (YAML configs), `python-dotenv` (`.env` parsing without touching `os.environ`), `types-pyyaml` (dev, for mypy). `API.md` §1.10 added | M0.3 |

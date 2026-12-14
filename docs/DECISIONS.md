@@ -43,6 +43,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D33 | Condition depth | Decided 2026-12-14 | A lone comparison has depth 1; the limit of 4 counts nodes on the longest path |
 | D34 | Unknown fields in a spec | Decided 2026-12-14 | Invalid, reason `unknown_field` |
 | D35 | Number and null leniency in a spec | Decided 2026-12-14 | Whole-number floats accepted as integers; explicit null means absent |
+| D36 | Indicator identity in the spec hash | Proposed 2026-12-14 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
 ## Decided
 
@@ -184,6 +185,12 @@ A spec with any field the schema does not define is invalid, with reason `unknow
 
 ### D35 — Number and null leniency
 A whole-number float (`14.0`) is accepted where an integer is expected, as standard JSON Schema does. An explicit `null` for an optional field (`description`, `risk`, `short_entry`, `short_exit`, and the three risk members) means the field is absent. Strings (`"14"`), booleans and fractional values (`14.5`) are rejected for integer fields. **Why:** these are differences of notation, not of strategy.
+
+## Proposed 2026-12-14 — confirm or change
+
+### D36 — Indicator identity in the spec hash
+`STRATEGY_SPEC.md` §5 renames indicator ids in order of first use and sorts `and`/`or` arguments by their canonical string. Each step depends on the other, so the procedure as written does not give one answer. **Proposal:** identify an indicator by its definition (type, input, params, output) and not by its id. Arguments are sorted with refs written as definitions; ids are assigned afterwards. Two consequences follow: a spec that declares the same indicator twice under two ids hashes the same as one that declares it once, and an `atr` hashes the same whatever `input` it carries, because `atr` ignores it.
+**Why:** `spec_hash` is meant to identify a strategy's logic, and both cases are the same logic. It is also the only reading found under which the hash is invariant to id renaming and argument order in every case (T-S2). **Effect on results:** the duplicate rate (D26) counts such pairs as duplicates. **Alternative:** treat each id as its own indicator; the hash then depends on argument order in rare cases with repeated definitions. **Cost of being wrong:** low until the first LLM pool is hashed; after that, a change means re-hashing the pool.
 
 ## Decisions to make later
 

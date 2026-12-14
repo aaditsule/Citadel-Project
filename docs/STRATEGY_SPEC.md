@@ -158,6 +158,19 @@ Changing this list changes a reported result; after the first LLM pool it is fro
 4. Serialise with sorted keys, no whitespace, numbers in shortest round-trip form.
 5. `spec_hash` = first 16 hex characters of SHA-256 of that string.
 
+Steps 2 and 3 depend on each other (the sort order depends on the ids, and first use depends on the sort order), so the implementation fixes the detail as follows:
+
+- An indicator is reduced to its **definition**: `type`, `input`, `params` and, for `macd` and `bbands`, `output`. `atr` ignores its input, so its input is written as `close`. Indicators with equal definitions are one indicator (D36).
+- `args` are sorted, innermost first, by the canonical JSON string of each argument written with every `ref` replaced by the definition it points to. The order therefore depends on no id.
+- The sorted trees are then walked in the order `entry`, `exit`, `short_entry`, `short_exit`, depth first and left before right, and definitions are named `i0, i1, …` at first use. `indicators` lists them in that order.
+- Left out of the canonical form: a `lag` of 0, null risk members, a `risk` with no members, absent short conditions. `input` is always written.
+- Numbers: a whole-number value is written as an integer (`30.0` and `30` both give `30`); any other value uses the shortest decimal text that reads back to the same float.
+- The string is hashed as UTF-8.
+
+The canonical form is not normalised further: `gt(a, b)` and `lt(b, a)`, or a doubled `not`, hash differently.
+
+Canonical JSON has no `name`, so it is not itself a valid spec. `spec_from_canonical` rebuilds a spec from it under the fixed name `canonical`; that spec has the same hash.
+
 Two LLM outputs with the same `spec_hash` are the same strategy. Duplicates stay in the pool and the trial log, since a user would see them, and are flagged by the shared hash.
 
 ## 6. Complexity measures
