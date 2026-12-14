@@ -1,0 +1,201 @@
+"""The ``alpha`` command line (docs/API.md Part 3).
+
+Every command exists so that ``alpha --help`` is the full reference. A command whose
+component is not built yet reports the task that will implement it and exits non-zero.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated, NoReturn
+
+import typer
+
+ConfigOption = Annotated[
+    Path | None, typer.Option("--config", help="Config file; defaults to the command's own.")
+]
+
+
+def _group(help_text: str) -> typer.Typer:
+    return typer.Typer(help=help_text, no_args_is_help=True)
+
+
+app = typer.Typer(
+    help="Research pipeline for the paper 'The Alpha Illusion'. Not a trading system.",
+    no_args_is_help=True,
+)
+data_app = _group("Fetch, check and freeze market data.")
+synth_app = _group("Signal-free synthetic data.")
+spec_app = _group("Strategy spec tools.")
+gen_app = _group("Build strategy pools.")
+detector_app = _group("Train and evaluate the overfitting detector.")
+holdout_app = _group("Holdout guard and the single final run.")
+figures_app = _group("Paper figures and tables.")
+
+app.add_typer(data_app, name="data")
+app.add_typer(synth_app, name="synth")
+app.add_typer(spec_app, name="spec")
+app.add_typer(gen_app, name="gen")
+app.add_typer(detector_app, name="detector")
+app.add_typer(holdout_app, name="holdout")
+app.add_typer(figures_app, name="figures")
+
+
+def _not_implemented(task: str) -> NoReturn:
+    typer.echo(f"Not implemented yet: planned for task {task} (docs/PLAN.md).", err=True)
+    raise typer.Exit(code=1)
+
+
+# --------------------------------------------------------------------------- data
+
+
+@data_app.command("login")
+def data_login(config: ConfigOption = None) -> None:
+    """Kite browser login; stores the day's access token. Owner only."""
+    _not_implemented("M1.3")
+
+
+@data_app.command("fetch")
+def data_fetch(
+    interval: Annotated[str, typer.Option(help="day or minute.")] = "day",
+    refetch: Annotated[bool, typer.Option("--refetch", help="Fetch again what is stored.")] = False,
+    config: ConfigOption = None,
+) -> None:
+    """Fetch bars; resumable. Owner only."""
+    _not_implemented("M1.5")
+
+
+@data_app.command("check")
+def data_check(config: ConfigOption = None) -> None:
+    """Run data checks."""
+    _not_implemented("M1.6")
+
+
+@data_app.command("freeze")
+def data_freeze(config: ConfigOption = None) -> None:
+    """Split dev/holdout, write hash manifest."""
+    _not_implemented("M1.7")
+
+
+@data_app.command("verify")
+def data_verify(config: ConfigOption = None) -> None:
+    """Recompute and compare hashes."""
+    _not_implemented("M1.7")
+
+
+# -------------------------------------------------------------------------- synth
+
+
+@synth_app.command("build")
+def synth_build(config: ConfigOption = None) -> None:
+    """Build signal-free datasets."""
+    _not_implemented("M1.11")
+
+
+# --------------------------------------------------------------------------- spec
+
+
+@spec_app.command("validate")
+def spec_validate(file: Annotated[Path, typer.Argument(help="Strategy spec JSON file.")]) -> None:
+    """Validate a spec; print hash and complexity."""
+    _not_implemented("M2.1")
+
+
+@spec_app.command("export-schema")
+def spec_export_schema() -> None:
+    """Write schemas/strategy_spec.v1.json."""
+    _not_implemented("M2.4")
+
+
+# ---------------------------------------------------------------------------- gen
+
+
+@gen_app.command("grid")
+def gen_grid(config: ConfigOption = None) -> None:
+    """Build the grid pool."""
+    _not_implemented("M5.1")
+
+
+@gen_app.command("probe")
+def gen_probe(config: ConfigOption = None) -> None:
+    """One call per model and temperature to confirm settings are accepted. Owner only."""
+    _not_implemented("M5.7")
+
+
+@gen_app.command("llm")
+def gen_llm(
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the plan and cost estimate; call nothing.")
+    ] = False,
+    config: ConfigOption = None,
+) -> None:
+    """Build or resume the LLM pool. Owner only without --dry-run."""
+    _not_implemented("M5.4")
+
+
+# ---------------------------------------------------------------------------- run
+
+
+@app.command("run")
+def run(
+    experiment: Annotated[Path, typer.Argument(help="Experiment YAML under configs/experiments/.")],
+    force: Annotated[bool, typer.Option("--force", help="Re-run an identical config.")] = False,
+) -> None:
+    """Run a development experiment."""
+    _not_implemented("M6.2")
+
+
+# ----------------------------------------------------------------------- detector
+
+
+@detector_app.command("train")
+def detector_train(config: ConfigOption = None) -> None:
+    """Train the detector."""
+    _not_implemented("M7.3")
+
+
+@detector_app.command("eval")
+def detector_eval(config: ConfigOption = None) -> None:
+    """Evaluate the detector."""
+    _not_implemented("M7.4")
+
+
+# ------------------------------------------------------------------------ holdout
+
+
+@holdout_app.command("status")
+def holdout_status() -> None:
+    """Show guard state."""
+    _not_implemented("M1.8")
+
+
+@holdout_app.command("run")
+def holdout_run(config: ConfigOption = None) -> None:
+    """The single final run; asks for typed confirmation. Owner only."""
+    _not_implemented("M6.8")
+
+
+# ------------------------------------------------------------------------ figures
+
+
+@figures_app.command("build")
+def figures_build(
+    fig_id: Annotated[str | None, typer.Argument(help="fig1..fig5 or table1..table3.")] = None,
+) -> None:
+    """Build paper figures and tables."""
+    _not_implemented("M8.6")
+
+
+# ---------------------------------------------------------------------- top level
+
+
+@app.command("repro")
+def repro() -> None:
+    """Verify manifest, then rebuild all metrics, figures and tables from stored trial logs."""
+    _not_implemented("M8.6")
+
+
+@app.command("serve")
+def serve(config: ConfigOption = None) -> None:
+    """Start the REST service."""
+    _not_implemented("M9.1")

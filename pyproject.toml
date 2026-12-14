@@ -5,10 +5,15 @@ description = "Research software for the paper 'The Alpha Illusion'. Not a tradi
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "numpy>=2.5.5",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
     "pyyaml>=6.0.4",
+    "typer>=0.29.3",
 ]
+
+[project.scripts]
+alpha = "alphaillusion.cli:app"
 
 [dependency-groups]
 dev = [

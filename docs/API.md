@@ -199,6 +199,29 @@ def load_env(env_file: str | Path | None = ".env",
 - `LLMConfig.require_pinned()` raises `ConfigError` while any `model` or `training_cutoff` is a placeholder or an alias; the generation commands call it.
 - `GridConfig.full_size()` is the number of strategies in the full grid (D23).
 
+### 1.11 Seeds, IDs and logging (`alphaillusion.seeds`, `.ids`, `.log`)
+
+```python
+# seeds.py — SDD section 12
+def derive_seeds(root: int, names: Sequence[str]) -> dict[str, np.random.SeedSequence]
+    # SeedSequence(root).spawn(len(names)); child i goes to names[i]. Append new names at the end.
+def spawn(parent: np.random.SeedSequence, n: int) -> list[np.random.SeedSequence]   # does not mutate parent
+def make_rng(seed: np.random.SeedSequence) -> np.random.Generator
+def seed_to_int(seed: np.random.SeedSequence) -> int       # for interfaces that take `seed: int`
+
+# ids.py — SDD section 4
+def canonical_json(payload: Any) -> str                    # sorted keys, compact, no NaN
+def content_hash(payload: Any) -> str                      # SHA-256 hex of the canonical JSON
+def deterministic_id(name: str, payload: Any) -> str       # "<name>-<first 10 hex>"
+
+# log.py — SDD section 13
+def setup_logging(secrets: Iterable[str] = (), *, level: int = logging.INFO,
+                  json_path: str | Path | None = None, console: IO[str] | None = None) -> logging.Logger
+def get_logger(name: str) -> logging.Logger                # child of the "alphaillusion" logger
+```
+
+Every handler installed by `setup_logging` replaces the given secret values with `***REDACTED***`, in messages, structured fields and tracebacks.
+
 ---
 
 ## Part 2 — REST service

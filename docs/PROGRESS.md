@@ -8,8 +8,8 @@ This file is the single place for build status. The agent updates it at the end 
 
 | Item | State |
 | --- | --- |
-| Phase | M0 Scaffold in progress (M0.1, M0.2, M0.5 done) |
-| Next task | M0.3 |
+| Phase | M0 Scaffold complete; stage 1 (M1, M2, M3) not started |
+| Next task | M2.1 (critical path to Fig 1); M1.1 and M3.1 are also unblocked |
 | Blockers | None |
 | Awaiting owner | Confirm proposed decisions D11–D22 (`DECISIONS.md`); Kite Connect app and API keys for the three LLM providers |
 
@@ -63,8 +63,8 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | --- | --- | --- | --- | --- |
 | M0.1 | Create repo layout per `SDD.md` §2 | Done | 2026-12-14 | `make check` passes: ruff, mypy strict, 12 smoke tests. `web/` is left to M10.1; `cli.py` to M0.3 |
 | M0.2 | Config system | Done | 2026-12-14 | All 11 example configs load; unknown key and dev era overlapping the holdout are rejected. 85 tests. Covers the config half of T-G12 and T-R4 |
-| M0.3 | CLI skeleton with all commands from `API.md` Part 3 as stubs | Not started | | |
-| M0.4 | Logging with secret redaction | Not started | | |
+| M0.3 | CLI skeleton with all commands from `API.md` Part 3 as stubs | Done | 2026-12-14 | `alpha --help` lists all 19 commands; each stub names its task and exits 1 |
+| M0.4 | Logging with secret redaction | Done | 2026-12-14 | Redaction, seed derivation and deterministic IDs unit-tested |
 | M0.5 | Place root documents and copy the rest to `docs/` | Done | 2026-12-14 | Already in place from the initial commit; verified |
 
 ### M1 — Data layer (FR-D1…D5, D7)
@@ -237,6 +237,7 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-14 | D23 says "all seven families"; `CONFIG.md` §7 lists eight, and eight are needed to reach 2,327 base combinations (verified by test) | `DECISIONS.md` (not edited: history) | Read D23 as eight families |
 | 2026-12-14 | `CONFIG.md` §5 says validation rejects placeholder model names, but M0.2 requires the committed `llm.yaml`, which has placeholders, to load | `CONFIG.md` §5, `API.md` §1.10 | Placeholders are rejected by `LLMConfig.require_pinned()` at generation time, not at load |
 | 2026-12-14 | `CONFIG.md` did not state how `extends` merges or which keys an experiment file may have | `CONFIG.md` §2 | Merge rules written down; experiment files carry only `extends`, `experiment`, `seed`, `pools` until M6 adds more |
+| 2026-12-14 | `SDD.md` §2 placed seeds under `runner/`, but the synthetic-data and generator components also need seeds and IDs and must not import the runner | `SDD.md` §2, `API.md` §1.11 | `seeds.py`, `ids.py`, `log.py` are top-level modules of the package |
 | 2026-12-14 | ruff 0.17 formats Python code blocks inside Markdown, which would rewrite the samples in `docs/API.md` | — | `*.md` excluded from ruff in `pyproject.toml` |
 
 ## Work log
@@ -245,6 +246,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-14 | M0.3, M0.4 | `cli.py`: Typer app with every command of `API.md` Part 3 as a stub. `log.py`: console and JSON-lines handlers that redact secret values. `seeds.py`: `SeedSequence(root).spawn()` in a fixed, named order. `ids.py`: canonical JSON, SHA-256 content hash, `<name>-<10 hex>` IDs. Implementation choices: stubs exit with code 1; ID names are restricted to lower-case letters, digits, `-` and `_`; canonical JSON refuses NaN and non-JSON types. New dependencies: `typer` and `numpy` (both D19) | M2.1 |
 | 2026-12-14 | M0.2 | Config system in `alphaillusion.config`: `models.py` (one frozen pydantic model per section, unknown keys forbidden), `loader.py` (`extends` deep merge, duplicate-key rejection), `resolved.py` (deterministic YAML, LF), `env.py` (secrets as `SecretStr`; never part of `Config`). Wrote `configs/base.yaml`, `costs.yaml`, `grid.yaml`, `llm.yaml` and seven experiment files. Implementation choices: model defaults mirror the `CONFIG.md` tables and a test pins `base.yaml` to them; `costs`, `grid`, `llm` have no code defaults; all experiment files use seed 20261209 (the `CONFIG.md` example) and pool names `grid-main` / `llm-pilot`, to be revisited by the owner before real runs; extra sanity rules on eras listed in `CONFIG.md` §4. `holdout_final.yaml` exists only as a stub config so the documented file set loads; nothing reads holdout data. New dependencies: `pydantic` (D19), `pyyaml` (YAML configs), `python-dotenv` (`.env` parsing without touching `os.environ`), `types-pyyaml` (dev, for mypy). `API.md` §1.10 added | M0.3 |
 | 2026-12-14 | M0.1, M0.5 | Scaffold: `pyproject.toml` (hatchling, `src/` layout, Python 3.12), `uv.lock`, `Makefile` (`check`, `test-all`, `format`), `.gitignore`, `.env.example`, eleven empty component subpackages, a smoke test. Implementation choices: ruff line length 100 with rule sets E, F, W, I, UP, B, SIM, C4, PT, NPY, RUF; mypy strict on `src/`; pytest markers `slow` (out of `make check`) and `live` (never run by make). Dev dependencies only, as `TESTING.md` §1 lists: ruff, mypy, pytest, hypothesis, pytest-xdist; runtime dependencies are added by the tasks that need them. `uv` 0.13.15 and GNU make 4.4.1 were installed on the owner's machine with winget | M0.2 |
 | 2026-12-12 | — | Design review with the owner before any code. Decisions D23–D32 recorded and all affected documents updated: grid size, excess-return failure label, RQ2/H3/H4 wording, scope statement (title unchanged), sign-flip signal-free method, N cap and cluster bootstrap, detector baselines, structured output off, instrument-blind leakage check. M9 and M10 moved after M11.5. Root `README.md` written. New tests: T-Y6, T-Y7, T-B15, T-M13, T-M14, T-G12, T-G13, T-X7. No commit: the folder is not a git repository yet | M0.1 |

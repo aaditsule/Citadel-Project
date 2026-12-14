@@ -43,11 +43,14 @@ alpha-illusion/
     backtest/         # indicators, signals, engine, costs
     metrics/          # sharpe, dsr, pbo, minbtl, spa, neff, bestofn
     generators/       # grid, llm (providers, prompts, client, pool)
-    runner/           # experiments, trial log, seeds, run registry
+    runner/           # experiments, trial log, run registry
     detector/         # features, splits, models, evaluation
     figures/          # one module per paper figure and table
     api/              # FastAPI app
     cli.py            # Typer app, entry point `alpha`
+    seeds.py          # seed derivation from the root seed (section 12)
+    ids.py            # canonical JSON, content hash, deterministic IDs (section 4)
+    log.py            # logging setup with secret redaction (section 13)
   tests/
   web/                # React dashboard (UI.md)
   artifacts/          # git-ignored outputs (section 4)
