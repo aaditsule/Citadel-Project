@@ -8,8 +8,8 @@ This file is the single place for build status. The agent updates it at the end 
 
 | Item | State |
 | --- | --- |
-| Phase | Documentation complete; build not started |
-| Next task | M0.1 |
+| Phase | M0 Scaffold in progress |
+| Next task | M0.2 |
 | Blockers | None |
 | Awaiting owner | Confirm proposed decisions D11–D22 (`DECISIONS.md`); Kite Connect app and API keys for the three LLM providers |
 
@@ -61,11 +61,11 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 
 | Task | Summary | Status | Date | Notes |
 | --- | --- | --- | --- | --- |
-| M0.1 | Create repo layout per `SDD.md` §2 | Not started | | |
+| M0.1 | Create repo layout per `SDD.md` §2 | Done | 2026-12-14 | `make check` passes: ruff, mypy strict, 12 smoke tests. `web/` is left to M10.1; `cli.py` to M0.3 |
 | M0.2 | Config system | Not started | | |
 | M0.3 | CLI skeleton with all commands from `API.md` Part 3 as stubs | Not started | | |
 | M0.4 | Logging with secret redaction | Not started | | |
-| M0.5 | Place root documents and copy the rest to `docs/` | Not started | | |
+| M0.5 | Place root documents and copy the rest to `docs/` | Done | 2026-12-14 | Already in place from the initial commit; verified |
 
 ### M1 — Data layer (FR-D1…D5, D7)
 
@@ -233,6 +233,8 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-12 | No parameter is fitted to data, so complexity cannot itself cause overfitting in this design | `PRD.md`, `PREREGISTRATION.md`, `SDD.md` | H3 and H4 reworded; `n_params` out of primary detector features (D25, D26) |
 | 2026-12-12 | Pinned models' training data will probably cover most of the holdout window; "holdout is recent" was not a mitigation | `PRD.md` §9 | Instrument-blind sub-pool added (D32) |
 | 2026-12-12 | The repository is not yet under git; the holdout guard, run provenance and pre-registration depend on it | — | To do in M0.1 |
+| 2026-12-14 | The repository was already under git (owner's initial commit `c0d46bd`) when M0.1 started | — | Nothing to do; the entry above is closed |
+| 2026-12-14 | ruff 0.17 formats Python code blocks inside Markdown, which would rewrite the samples in `docs/API.md` | — | `*.md` excluded from ruff in `pyproject.toml` |
 
 ## Work log
 
@@ -240,5 +242,6 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-14 | M0.1, M0.5 | Scaffold: `pyproject.toml` (hatchling, `src/` layout, Python 3.12), `uv.lock`, `Makefile` (`check`, `test-all`, `format`), `.gitignore`, `.env.example`, eleven empty component subpackages, a smoke test. Implementation choices: ruff line length 100 with rule sets E, F, W, I, UP, B, SIM, C4, PT, NPY, RUF; mypy strict on `src/`; pytest markers `slow` (out of `make check`) and `live` (never run by make). Dev dependencies only, as `TESTING.md` §1 lists: ruff, mypy, pytest, hypothesis, pytest-xdist; runtime dependencies are added by the tasks that need them. `uv` 0.13.15 and GNU make 4.4.1 were installed on the owner's machine with winget | M0.2 |
 | 2026-12-12 | — | Design review with the owner before any code. Decisions D23–D32 recorded and all affected documents updated: grid size, excess-return failure label, RQ2/H3/H4 wording, scope statement (title unchanged), sign-flip signal-free method, N cap and cluster bootstrap, detector baselines, structured output off, instrument-blind leakage check. M9 and M10 moved after M11.5. Root `README.md` written. New tests: T-Y6, T-Y7, T-B15, T-M13, T-M14, T-G12, T-G13, T-X7. No commit: the folder is not a git repository yet | M0.1 |
 | 2026-12-09 | — | Build documentation set written from the research plan; D3, D4, D7, D9, D10 settled; D11–D22 proposed | M0.1 |

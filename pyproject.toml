@@ -1,0 +1,51 @@
+[project]
+name = "alphaillusion"
+version = "0.1.0"
+description = "Research software for the paper 'The Alpha Illusion'. Not a trading system."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "hypothesis",
+    "mypy",
+    "pytest",
+    "pytest-xdist",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/alphaillusion"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+# Markdown is excluded so ruff does not reformat the code samples in the documents.
+extend-exclude = ["artifacts", "web", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "NPY", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+xfail_strict = true
+markers = [
+    "slow: excluded from `make check`; included in `make test-all`",
+    "live: calls Zerodha or an LLM API; run only by hand, never by make",
+]
+
+[tool.uv]
+# The uv cache and the repo are on different drives, so hardlinks are not possible.
+link-mode = "copy"

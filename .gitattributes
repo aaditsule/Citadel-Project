@@ -1,0 +1,5 @@
+# LF everywhere, on every machine: prompts, fixtures and configs are hashed, so their bytes must not depend on the OS.
+* text=auto eol=lf
+*.parquet binary
+*.pdf binary
+*.png binary

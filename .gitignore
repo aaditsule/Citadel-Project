@@ -1,0 +1,33 @@
+# Outputs and real data: never committed (CLAUDE.md rule 12)
+artifacts/
+
+# Secrets (CLAUDE.md rule 8)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Web
+node_modules/
+web/dist/
+web/playwright-report/
+web/test-results/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
