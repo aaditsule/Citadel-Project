@@ -1,0 +1,42 @@
+{
+  "spec_version": 1,
+  "name": "Fast EMA crosses slow SMA",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "fast",
+      "type": "ema",
+      "params": {
+        "period": 20
+      }
+    },
+    {
+      "id": "slow",
+      "type": "sma",
+      "params": {
+        "period": 100
+      }
+    }
+  ],
+  "entry": {
+    "op": "cross_above",
+    "left": {
+      "ref": "fast"
+    },
+    "right": {
+      "ref": "slow"
+    }
+  },
+  "exit": {
+    "op": "cross_below",
+    "left": {
+      "ref": "fast"
+    },
+    "right": {
+      "ref": "slow"
+    }
+  },
+  "risk": {
+    "stop_loss_pct": 10
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "spec_version": 1,
+  "name": "Price above average",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": 

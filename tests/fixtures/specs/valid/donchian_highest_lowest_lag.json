@@ -1,0 +1,61 @@
+{
+  "spec_version": 1,
+  "name": "Channel breakout",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "top",
+      "type": "highest",
+      "input": "high",
+      "params": {
+        "period": 55
+      }
+    },
+    {
+      "id": "bottom",
+      "type": "lowest",
+      "input": "low",
+      "params": {
+        "period": 20
+      }
+    }
+  ],
+  "entry": {
+    "op": "gt",
+    "left": {
+      "price": "close"
+    },
+    "right": {
+      "ref": "top"
+    }
+  },
+  "exit": {
+    "op": "or",
+    "args": [
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "bottom"
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "price": "open",
+          "lag": 20
+        }
+      }
+    ]
+  },
+  "risk": {
+    "stop_loss_pct": 0.5,
+    "take_profit_pct": 0.5,
+    "max_holding_days": 1
+  }
+}

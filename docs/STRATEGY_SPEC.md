@@ -65,6 +65,8 @@ The schema's source of truth is the pydantic model in `alphaillusion/spec/schema
 | `macd` | `fast` 2–100, `slow` 3–400, `signal` 2–100; `fast < slow` | Component selected by `output`: `line`, `signal`, `hist` |
 | `bbands` | `period` 5–400, `k` 0.5–4.0 | Component selected by `output`: `upper`, `middle`, `lower` |
 
+`output` is a member of the indicator object, beside `params`: `{ "id": "m", "type": "macd", "params": { "fast": 12, "slow": 26, "signal": 9 }, "output": "hist" }`. It is required for `macd` and `bbands` and is an unknown field on every other type. An indicator `id` is any non-empty string.
+
 `input` is one of `open`, `high`, `low`, `close`, `volume`; default `close`. `atr` ignores `input`. `volume` is invalid for index instruments, which have no volume; such specs are valid but are marked `not_applicable` for indices at backtest time.
 
 ### Conditions
@@ -78,7 +80,7 @@ A condition is either a comparison or a logical node.
 | `and`, `or` | `args`: 2–6 conditions | Logical combination |
 | `not` | `arg`: one condition | Negation |
 
-Maximum nesting depth: 4. Maximum comparisons per spec: 12.
+Maximum nesting depth: 4, where depth is the number of nodes on the longest path from the root of a condition tree to a comparison: a lone comparison has depth 1, and `and` of two comparisons has depth 2 (D33). Maximum comparisons per spec: 12, counted across all of its condition trees.
 
 ### Operands
 
@@ -100,6 +102,13 @@ Any operand except `const` may carry `"lag": k` with k in 0–20, meaning the va
 
 Risk exits are evaluated on closes and filled at the next open, like every other signal.
 
+### Strictness
+
+- A field the schema does not define makes the spec invalid, at every level (D34).
+- Numbers must be JSON numbers: `"14"` and `true` are rejected. A whole-number float such as `14.0` is accepted where an integer is expected; `14.5` is not (D35).
+- An explicit `null` for an optional field (`description`, `risk`, `short_entry`, `short_exit`, any risk member) means the field is absent (D35).
+- `NaN` and `Infinity` are not JSON, and a JSON object that repeats a key is rejected.
+
 ## 4. Validation
 
 Validation is two-stage. Both stages run for both generators.
@@ -107,7 +116,37 @@ Validation is two-stage. Both stages run for both generators.
 1. **Schema:** types, ranges, enums, required fields.
 2. **Semantic:** every `ref` resolves; no unused indicators; `fast < slow`; depth and count limits; `long_short` has both short conditions.
 
-Result is `valid` or `invalid` with a list of machine-readable reason codes (e.g. `unknown_ref`, `param_out_of_range`, `unused_indicator`, `not_json`). Reason codes are logged because the mix of failure reasons per model is a reportable result.
+Result is `valid` or `invalid` with a list of machine-readable reason codes. Reason codes are logged because the mix of failure reasons per model is a reportable result.
+
+The semantic stage runs only on a spec that passed the schema stage. Within a stage every reason that applies is reported, once each, in alphabetical order.
+
+| Stage | Code | Meaning |
+| --- | --- | --- |
+| Parse | `not_json` | The text is not one JSON value (prose around it, truncated, `NaN`, empty) |
+| Parse | `duplicate_key` | A JSON object repeats a key |
+| Parse | `not_object` | Valid JSON, but not an object |
+| Schema | `missing_field` | A required field is absent, including a condition without `op` |
+| Schema | `unknown_field` | A field the schema does not define (D34), including `lag` on a `const` |
+| Schema | `wrong_type` | A value of the wrong JSON type, or a fractional value for an integer |
+| Schema | `bad_spec_version` | `spec_version` is not `1` |
+| Schema | `bad_enum_value` | `direction`, `input`, `price` or `output` outside its list |
+| Schema | `unknown_indicator_type` | Indicator `type` outside the vocabulary |
+| Schema | `unknown_op` | Condition `op` outside the vocabulary |
+| Schema | `bad_operand` | An operand without exactly one of `ref`, `price`, `const` |
+| Schema | `param_out_of_range` | An indicator parameter, `lag` or risk member outside its range |
+| Schema | `bad_array_length` | `indicators` not 1–8 items, or `and`/`or` `args` not 2–6 |
+| Schema | `bad_string_length` | `name`, `description` or an indicator `id` outside its length |
+| Semantic | `duplicate_indicator_id` | Two indicators share an `id` |
+| Semantic | `unknown_ref` | A `ref` names no indicator |
+| Semantic | `unused_indicator` | An indicator no condition refers to |
+| Semantic | `macd_fast_not_below_slow` | `macd` with `fast >= slow` |
+| Semantic | `const_comparison` | A comparison of two `const` operands |
+| Semantic | `depth_exceeded` | A condition tree deeper than 4 (D33) |
+| Semantic | `too_many_comparisons` | More than 12 comparisons in the spec |
+| Semantic | `missing_short_condition` | `long_short` without both `short_entry` and `short_exit` |
+| Semantic | `unexpected_short_condition` | `long_only` with a short condition |
+
+Changing this list changes a reported result; after the first LLM pool it is frozen with the spec (section 11).
 
 ## 5. Canonical form and hash
 

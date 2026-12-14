@@ -1,0 +1,26 @@
+{
+  "spec_version": 1,
+  "name": "Price above average",
+  "direction": "long_only",
+  "indicators": {
+    "ma": "sma"
+  },
+  "entry": {
+    "op": "gt",
+    "left": {
+      "price": "close"
+    },
+    "right": {
+      "ref": "ma"
+    }
+  },
+  "exit": {
+    "op": "lt",
+    "left": {
+      "price": "close"
+    },
+    "right": {
+      "ref": "ma"
+    }
+  }
+}

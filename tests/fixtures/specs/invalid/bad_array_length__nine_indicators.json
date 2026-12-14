@@ -1,0 +1,88 @@
+{
+  "spec_version": 1,
+  "name": "Price above average",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "m0",
+      "type": "sma",
+      "params": {
+        "period": 10
+      }
+    },
+    {
+      "id": "m1",
+      "type": "sma",
+      "params": {
+        "period": 11
+      }
+    },
+    {
+      "id": "m2",
+      "type": "sma",
+      "params": {
+        "period": 12
+      }
+    },
+    {
+      "id": "m3",
+      "type": "sma",
+      "params": {
+        "period": 13
+      }
+    },
+    {
+      "id": "m4",
+      "type": "sma",
+      "params": {
+        "period": 14
+      }
+    },
+    {
+      "id": "m5",
+      "type": "sma",
+      "params": {
+        "period": 15
+      }
+    },
+    {
+      "id": "m6",
+      "type": "sma",
+      "params": {
+        "period": 16
+      }
+    },
+    {
+      "id": "m7",
+      "type": "sma",
+      "params": {
+        "period": 17
+      }
+    },
+    {
+      "id": "m8",
+      "type": "sma",
+      "params": {
+        "period": 18
+      }
+    }
+  ],
+  "entry": {
+    "op": "gt",
+    "left": {
+      "price": "close"
+    },
+    "right": {
+      "ref": "ma"
+    }
+  },
+  "exit": {
+    "op": "lt",
+    "left": {
+      "price": "close"
+    },
+    "right": {
+      "ref": "ma"
+    }
+  }
+}

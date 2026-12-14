@@ -1,0 +1,57 @@
+{
+  "spec_version": 1,
+  "name": "Z-score reversion unless range is wide",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "z",
+      "type": "zscore",
+      "params": {
+        "period": 5
+      }
+    },
+    {
+      "id": "range",
+      "type": "atr",
+      "params": {
+        "period": 14
+      }
+    }
+  ],
+  "entry": {
+    "op": "and",
+    "args": [
+      {
+        "op": "le",
+        "left": {
+          "ref": "z"
+        },
+        "right": {
+          "const": -2
+        }
+      },
+      {
+        "op": "not",
+        "arg": {
+          "op": "gt",
+          "left": {
+            "ref": "range"
+          },
+          "right": {
+            "ref": "range",
+            "lag": 5
+          }
+        }
+      }
+    ]
+  },
+  "exit": {
+    "op": "ge",
+    "left": {
+      "ref": "z"
+    },
+    "right": {
+      "const": 0
+    }
+  }
+}

@@ -40,6 +40,9 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D30 | Detector baselines (extends D17) | Decided 2026-12-12 | IS-Sharpe-only and trade-count-only added to DSR-only |
 | D31 | Structured output | Decided 2026-12-12 | Off for all providers in the main pool |
 | D32 | Leakage check | Decided 2026-12-12 | Instrument-blind prompt sub-pool, 500 per model; training cutoffs recorded |
+| D33 | Condition depth | Decided 2026-12-14 | A lone comparison has depth 1; the limit of 4 counts nodes on the longest path |
+| D34 | Unknown fields in a spec | Decided 2026-12-14 | Invalid, reason `unknown_field` |
+| D35 | Number and null leniency in a spec | Decided 2026-12-14 | Whole-number floats accepted as integers; explicit null means absent |
 
 ## Decided
 
@@ -168,6 +171,19 @@ Structured-output modes are off for all three providers in the main pool. The sc
 ### D32 — Leakage check
 Each prompt in the bank gets an instrument-blind twin in which market and instrument names are replaced by generic terms; nothing else differs. A sub-pool of 500 strategies per model is generated from the blind twins at the plain style and temperature 0.7 (1,500 calls). It is compared with the matching named cell on best-of-N OOS results, in the holdout era in particular. Each pinned model's stated training cutoff is entered in config from the provider's documentation and stored in the pool.
 **Why:** models pinned at pilot time will probably have training data covering most of the holdout window, and the signal-free control does not measure leakage on real data. **Alternative considered:** a model with a cutoff before December 2024, which is a cleaner test but may be retired by the pilot; it can be added if one is available.
+
+## Decided 2026-12-14 — strategy spec validation
+
+Settled with the owner at the start of M2.1, before any pool exists. Each fixes a point `STRATEGY_SPEC.md` left open that changes which specs are valid.
+
+### D33 — Condition depth
+Depth is the number of nodes on the longest path from the root of a condition tree down to a comparison. A lone comparison has depth 1; `and(a, b)` of two comparisons has depth 2. The maximum of 4 therefore allows three levels of `and`/`or`/`not` above a comparison. The same count is the `depth` complexity measure.
+
+### D34 — Unknown fields
+A spec with any field the schema does not define is invalid, with reason `unknown_field`, at every level (top level, indicator, params, condition, operand, risk). **Why:** the vocabulary is closed, the model is shown the schema, and a stray field may carry intent the backtest would silently ignore. **Consequence:** models that add stray keys get a lower validity rate; that is a reportable result, not a defect.
+
+### D35 — Number and null leniency
+A whole-number float (`14.0`) is accepted where an integer is expected, as standard JSON Schema does. An explicit `null` for an optional field (`description`, `risk`, `short_entry`, `short_exit`, and the three risk members) means the field is absent. Strings (`"14"`), booleans and fractional values (`14.5`) are rejected for integer fields. **Why:** these are differences of notation, not of strategy.
 
 ## Decisions to make later
 

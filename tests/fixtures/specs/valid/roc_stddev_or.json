@@ -1,0 +1,72 @@
+{
+  "spec_version": 1,
+  "name": "Momentum in calm markets",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "mom",
+      "type": "roc",
+      "input": "open",
+      "params": {
+        "period": 1
+      }
+    },
+    {
+      "id": "vol",
+      "type": "stddev",
+      "params": {
+        "period": 20
+      }
+    }
+  ],
+  "entry": {
+    "op": "and",
+    "args": [
+      {
+        "op": "ge",
+        "left": {
+          "ref": "mom"
+        },
+        "right": {
+          "const": 2.5
+        }
+      },
+      {
+        "op": "le",
+        "left": {
+          "ref": "vol"
+        },
+        "right": {
+          "const": 0.02
+        }
+      }
+    ]
+  },
+  "exit": {
+    "op": "or",
+    "args": [
+      {
+        "op": "lt",
+        "left": {
+          "ref": "mom"
+        },
+        "right": {
+          "const": 0
+        }
+      },
+      {
+        "op": "gt",
+        "left": {
+          "ref": "vol"
+        },
+        "right": {
+          "const": 0.04
+        }
+      }
+    ]
+  },
+  "risk": {
+    "take_profit_pct": 200,
+    "max_holding_days": 250
+  }
+}

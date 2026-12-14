@@ -1,0 +1,98 @@
+{
+  "spec_version": 1,
+  "name": "Price above average",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "ma",
+      "type": "sma",
+      "params": {
+        "period": 50
+      }
+    }
+  ],
+  "entry": {
+    "op": "gt",
+    "left": {
+      "price": "close"
+    },
+    "right": {
+      "ref": "ma"
+    }
+  },
+  "exit": {
+    "op": "or",
+    "args": [
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "ma",
+          "lag": 0
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "ma",
+          "lag": 1
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "ma",
+          "lag": 2
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "ma",
+          "lag": 3
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "ma",
+          "lag": 4
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "ma",
+          "lag": 5
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "ma",
+          "lag": 6
+        }
+      }
+    ]
+  }
+}

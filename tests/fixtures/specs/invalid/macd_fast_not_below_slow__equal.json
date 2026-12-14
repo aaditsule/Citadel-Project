@@ -1,0 +1,73 @@
+{
+  "spec_version": 1,
+  "name": "MACD both ways",
+  "direction": "long_short",
+  "indicators": [
+    {
+      "id": "line",
+      "type": "macd",
+      "params": {
+        "fast": 26,
+        "slow": 26,
+        "signal": 9
+      },
+      "output": "line"
+    },
+    {
+      "id": "sig",
+      "type": "macd",
+      "params": {
+        "fast": 12,
+        "slow": 26,
+        "signal": 9
+      },
+      "output": "signal"
+    },
+    {
+      "id": "hist",
+      "type": "macd",
+      "params": {
+        "fast": 2,
+        "slow": 3,
+        "signal": 2
+      },
+      "output": "hist"
+    }
+  ],
+  "entry": {
+    "op": "cross_above",
+    "left": {
+      "ref": "line"
+    },
+    "right": {
+      "ref": "sig"
+    }
+  },
+  "exit": {
+    "op": "lt",
+    "left": {
+      "ref": "hist"
+    },
+    "right": {
+      "const": 0
+    }
+  },
+  "short_entry": {
+    "op": "cross_below",
+    "left": {
+      "ref": "line"
+    },
+    "right": {
+      "ref": "sig"
+    }
+  },
+  "short_exit": {
+    "op": "gt",
+    "left": {
+      "ref": "hist"
+    },
+    "right": {
+      "const": 0
+    }
+  }
+}

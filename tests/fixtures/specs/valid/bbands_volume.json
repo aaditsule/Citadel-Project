@@ -1,0 +1,96 @@
+{
+  "spec_version": 1,
+  "name": "Band reversion on heavy volume",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "up",
+      "type": "bbands",
+      "params": {
+        "period": 20,
+        "k": 2.0
+      },
+      "output": "upper"
+    },
+    {
+      "id": "mid",
+      "type": "bbands",
+      "params": {
+        "period": 20,
+        "k": 2
+      },
+      "output": "middle"
+    },
+    {
+      "id": "low",
+      "type": "bbands",
+      "params": {
+        "period": 5,
+        "k": 0.5
+      },
+      "output": "lower"
+    },
+    {
+      "id": "avgvol",
+      "type": "sma",
+      "input": "volume",
+      "params": {
+        "period": 400
+      }
+    },
+    {
+      "id": "vol1",
+      "type": "sma",
+      "input": "volume",
+      "params": {
+        "period": 2
+      }
+    }
+  ],
+  "entry": {
+    "op": "and",
+    "args": [
+      {
+        "op": "lt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "low"
+        }
+      },
+      {
+        "op": "gt",
+        "left": {
+          "ref": "vol1"
+        },
+        "right": {
+          "ref": "avgvol"
+        }
+      }
+    ]
+  },
+  "exit": {
+    "op": "or",
+    "args": [
+      {
+        "op": "gt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "mid"
+        }
+      },
+      {
+        "op": "gt",
+        "left": {
+          "price": "high"
+        },
+        "right": {
+          "ref": "up"
+        }
+      }
+    ]
+  }
+}

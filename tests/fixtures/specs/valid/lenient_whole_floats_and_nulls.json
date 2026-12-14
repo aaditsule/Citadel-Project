@@ -1,0 +1,37 @@
+{
+  "spec_version": 1.0,
+  "name": "Whole-number floats and explicit nulls",
+  "description": null,
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "r",
+      "type": "rsi",
+      "params": {
+        "period": 14.0
+      }
+    }
+  ],
+  "entry": {
+    "op": "lt",
+    "left": {
+      "ref": "r",
+      "lag": 1.0
+    },
+    "right": {
+      "const": 30
+    }
+  },
+  "exit": {
+    "op": "gt",
+    "left": {
+      "ref": "r"
+    },
+    "right": {
+      "const": 70
+    }
+  },
+  "short_entry": null,
+  "short_exit": null,
+  "risk": null
+}

@@ -1,0 +1,33 @@
+{
+  "spec_version": 1,
+  "name": "Price above average",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "ma",
+      "type": "sma",
+      "params": {
+        "period": 50
+      },
+      "input": "vwap"
+    }
+  ],
+  "entry": {
+    "op": "gt",
+    "left": {
+      "price": "close"
+    },
+    "right": {
+      "ref": "ma"
+    }
+  },
+  "exit": {
+    "op": "lt",
+    "left": {
+      "price": "close"
+    },
+    "right": {
+      "ref": "ma"
+    }
+  }
+}

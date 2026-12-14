@@ -1,0 +1,61 @@
+{
+  "spec_version": 1,
+  "name": "RSI dip with trend filter",
+  "description": "Buy oversold dips while above the 200-day average.",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "rsi14",
+      "type": "rsi",
+      "input": "close",
+      "params": {
+        "period": 14
+      }
+    },
+    {
+      "id": "sma200",
+      "type": "sma",
+      "input": "close",
+      "params": {
+        "period": 200
+      }
+    }
+  ],
+  "entry": {
+    "op": "and",
+    "args": [
+      {
+        "op": "lt",
+        "left": {
+          "ref": "rsi14"
+        },
+        "right": {
+          "const": 30
+        }
+      },
+      {
+        "op": "gt",
+        "left": {
+          "price": "close"
+        },
+        "right": {
+          "ref": "sma200"
+        }
+      }
+    ]
+  },
+  "exit": {
+    "op": "gt",
+    "left": {
+      "ref": "rsi14"
+    },
+    "right": {
+      "const": "55"
+    }
+  },
+  "risk": {
+    "stop_loss_pct": 5.0,
+    "take_profit_pct": null,
+    "max_holding_days": 20
+  }
+}

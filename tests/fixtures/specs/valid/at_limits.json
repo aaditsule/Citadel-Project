@@ -1,0 +1,196 @@
+{
+  "spec_version": 1,
+  "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+  "description": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+  "direction": "long_only",
+  "indicators": [
+    {
+      "id": "m0",
+      "type": "sma",
+      "params": {
+        "period": 2
+      }
+    },
+    {
+      "id": "m1",
+      "type": "sma",
+      "params": {
+        "period": 3
+      }
+    },
+    {
+      "id": "m2",
+      "type": "sma",
+      "params": {
+        "period": 4
+      }
+    },
+    {
+      "id": "m3",
+      "type": "sma",
+      "params": {
+        "period": 5
+      }
+    },
+    {
+      "id": "m4",
+      "type": "sma",
+      "params": {
+        "period": 6
+      }
+    },
+    {
+      "id": "m5",
+      "type": "sma",
+      "params": {
+        "period": 7
+      }
+    },
+    {
+      "id": "m6",
+      "type": "sma",
+      "params": {
+        "period": 8
+      }
+    },
+    {
+      "id": "r",
+      "type": "rsi",
+      "params": {
+        "period": 100
+      }
+    }
+  ],
+  "entry": {
+    "op": "and",
+    "args": [
+      {
+        "op": "or",
+        "args": [
+          {
+            "op": "not",
+            "arg": {
+              "op": "gt",
+              "left": {
+                "ref": "m0"
+              },
+              "right": {
+                "ref": "m1",
+                "lag": 20
+              }
+            }
+          },
+          {
+            "op": "gt",
+            "left": {
+              "ref": "m1"
+            },
+            "right": {
+              "ref": "m2"
+            }
+          }
+        ]
+      },
+      {
+        "op": "gt",
+        "left": {
+          "ref": "m2"
+        },
+        "right": {
+          "ref": "m3"
+        }
+      },
+      {
+        "op": "gt",
+        "left": {
+          "ref": "m3"
+        },
+        "right": {
+          "ref": "m4"
+        }
+      },
+      {
+        "op": "gt",
+        "left": {
+          "ref": "m4"
+        },
+        "right": {
+          "ref": "m5"
+        }
+      },
+      {
+        "op": "gt",
+        "left": {
+          "ref": "m5"
+        },
+        "right": {
+          "ref": "m6"
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "ref": "r"
+        },
+        "right": {
+          "const": 100
+        }
+      }
+    ]
+  },
+  "exit": {
+    "op": "or",
+    "args": [
+      {
+        "op": "lt",
+        "left": {
+          "ref": "m0"
+        },
+        "right": {
+          "ref": "m1"
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "ref": "m1"
+        },
+        "right": {
+          "ref": "m2"
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "ref": "m2"
+        },
+        "right": {
+          "ref": "m3"
+        }
+      },
+      {
+        "op": "lt",
+        "left": {
+          "ref": "m3"
+        },
+        "right": {
+          "ref": "m4"
+        }
+      },
+      {
+        "op": "gt",
+        "left": {
+          "ref": "r"
+        },
+        "right": {
+          "const": 0
+        }
+      }
+    ]
+  },
+  "risk": {
+    "stop_loss_pct": 50,
+    "take_profit_pct": 200,
+    "max_holding_days": 250
+  }
+}
