@@ -1,0 +1,4 @@
+# E5: detector vs single-feature baselines (Table 3, Fig 5). Reads trial logs from E2-E4.
+extends: [base.yaml, costs.yaml]
+experiment: e5_detector
+seed: 20261209

@@ -1,0 +1,5 @@
+# R: robustness set (Appendix). docs/SDD.md section 8.
+extends: [base.yaml, costs.yaml]
+experiment: robustness
+seed: 20261209
+pools: { grid: grid-main, llm: llm-pilot }

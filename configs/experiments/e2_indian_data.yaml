@@ -1,0 +1,5 @@
+# E2: best-of-N on real index and stock data (Fig 2, Table 1). docs/SDD.md section 8.
+extends: [base.yaml, costs.yaml]
+experiment: e2_indian_data
+seed: 20261209
+pools: { grid: grid-main, llm: llm-pilot }

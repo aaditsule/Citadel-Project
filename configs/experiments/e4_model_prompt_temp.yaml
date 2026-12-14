@@ -1,0 +1,5 @@
+# E4: LLM pool split by model, prompt style and temperature (Fig 4). docs/SDD.md section 8.
+extends: [base.yaml, costs.yaml]
+experiment: e4_model_prompt_temp
+seed: 20261209
+pools: { llm: llm-pilot }

@@ -1,0 +1,5 @@
+# The single final run on era E-H. Owner only: never run by the agent or the REST service.
+extends: [base.yaml, costs.yaml]
+experiment: holdout_final
+seed: 20261209
+pools: { grid: grid-main, llm: llm-pilot }

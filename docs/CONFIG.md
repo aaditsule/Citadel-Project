@@ -36,6 +36,14 @@ seed: 20261209
 pools: { grid: grid-main, llm: llm-pilot }
 ```
 
+Merge rules:
+
+- Files in `extends` are merged in the order listed; a later file overrides an earlier one, and the extending file overrides them all. An extended file may itself use `extends`; a cycle is an error.
+- Mappings merge key by key, recursively. Any other value, a list included, is replaced whole.
+- `extends` paths are relative to the config root: the nearest ancestor directory named `configs`.
+- A key that appears twice in one mapping is an error.
+- The top-level keys of an experiment file are `extends`, `experiment` (one of the seven file names above, without `.yaml`), `seed` (required when `experiment` is set) and `pools`. Keys specific to one experiment are added by the task that builds it.
+
 ## 3. Secrets (`.env`)
 
 | Variable | Purpose |
@@ -62,7 +70,7 @@ The Kite access token is short-lived and is stored in `artifacts/.kite_session.j
 | `data.minute_start` | `2021-01-01` | First minute bar requested |
 | `data.universe.indices` | `[NIFTY 50, NIFTY BANK]` | Index instruments |
 | `data.universe.stocks` | `nifty100` | Resolved to a symbol list file at freeze |
-| `data.universe.stocks_file` | `configs/universe/nifty100_<freeze_date>.csv` | Constituents as of the freeze, with source and date |
+| `data.universe.stocks_file` | `configs/universe/nifty100_<freeze_date>.csv` | Constituents as of the freeze, with source and date. If omitted, it is derived from `stocks` and `freeze_date` |
 | `data.universe.futures` | `[NIFTY, BANKNIFTY]` | Continuous futures, daily only |
 | `data.checks.max_missing_days` | `0` | Per instrument, against the trading calendar |
 | `data.checks.allow_zero_volume` | `[indices]` | Classes exempt from the zero-volume check |
@@ -96,7 +104,7 @@ splits:
     E-H: { is: [2019-01-01, 2024-11-30], oos: [2024-12-01, 2026-11-30] }
 ```
 
-Validation rule: no development era may include a date on or after `holdout_start`.
+Validation rules: no development era may include a date on or after `holdout_start`; the holdout era is never a development era; the holdout era's OOS window starts on or after `holdout_start`; `holdout_start` lies after `data.start` and not after `data.freeze_date`; in every era the OOS window starts after the IS window ends.
 
 ### `backtest`
 
@@ -191,7 +199,7 @@ llm:
 
 Notes:
 
-- `model` must be a dated or otherwise immutable version string, never an alias such as "latest". Config validation rejects the placeholder.
+- `model` must be a dated or otherwise immutable version string, never an alias such as "latest". Config validation rejects the placeholder. The committed file keeps its placeholders until the pilot, so this check runs when a generation command starts (`LLMConfig.require_pinned()`), not when the file is merely loaded.
 - `structured_output` must be the same for every model in a pool; config validation rejects a mixed setting. The main pool uses `false` (D31).
 - `training_cutoff` is the provider's stated cutoff, entered by hand from its documentation at pilot time with the date noted, and copied into `pool.json` (D32). Config validation rejects the placeholder.
 - `budget_usd` uses per-model prices from `configs/llm_prices.yaml`, entered by hand from the providers' pricing pages at pilot time with the date noted.

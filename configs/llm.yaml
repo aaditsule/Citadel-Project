@@ -1,0 +1,30 @@
+# LLM generation. Reference: docs/CONFIG.md section 5.
+# `model` and `training_cutoff` are placeholders until the owner pins them at pilot
+# time (L1, L6). The file loads, but generation commands refuse to run with placeholders.
+
+llm:
+  budget_usd: 150            # hard stop for one generation command
+  per_cell: 500              # D10 pilot size
+  temperatures: [0.2, 0.7, 1.0]
+  prompt_styles: [plain, guardrailed]
+  max_output_tokens: 1500
+  concurrency: 4
+  transport_retries: 1       # no content feedback, D16
+  models:
+    - { provider: anthropic, model: "<pin at pilot>", structured_output: false, training_cutoff: "<enter at pilot>" }
+    - { provider: openai,    model: "<pin at pilot>", structured_output: false, training_cutoff: "<enter at pilot>" }
+    - { provider: google,    model: "<pin at pilot>", structured_output: false, training_cutoff: "<enter at pilot>" }
+  prompt_bank: prompts/novice_v1.yaml
+  guardrail_text: prompts/guardrail_v1.md
+  system_prompt: prompts/system_v1.md
+  leakage_check:             # D32: instrument-blind sub-pool, generated as its own pool
+    enabled: true
+    per_model: 500
+    temperature: 0.7
+    prompt_style: plain
+    prompt_bank: prompts/novice_blind_v1.yaml
+  free_code:
+    enabled: false
+    per_cell: 50
+    timeout_s: 20
+    memory_mb: 512

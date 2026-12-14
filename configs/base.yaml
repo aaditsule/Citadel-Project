@@ -1,0 +1,87 @@
+# Shared defaults. Reference: docs/CONFIG.md section 4 and section 8.
+# Every value here equals the default in alphaillusion.config.models; a test asserts it.
+
+data:
+  source: kite
+  start: 2010-01-01
+  freeze_date: 2026-11-30
+  intervals: [day]
+  minute_start: 2021-01-01
+  universe:
+    indices: [NIFTY 50, NIFTY BANK]
+    stocks: nifty100
+    stocks_file: configs/universe/nifty100_2026-11-30.csv
+    futures: [NIFTY, BANKNIFTY]
+  checks:
+    max_missing_days: 0
+    allow_zero_volume: [indices]
+  calendar_file: configs/calendar/nse_holidays.csv
+
+kite:
+  base_url: https://api.kite.trade
+  redirect_port: 8765
+  requests_per_second: 2.5
+  max_days_per_request: { day: 2000, minute: 60 }
+  max_attempts: 5
+
+splits:
+  holdout_start: 2024-12-01
+  eras:                       # D13
+    E-A: { is: [2010-01-01, 2015-12-31], oos: [2016-01-01, 2017-12-31] }
+    E-B: { is: [2014-01-01, 2019-12-31], oos: [2020-01-01, 2021-12-31] }
+    E-C: { is: [2017-01-01, 2022-12-31], oos: [2023-01-01, 2024-11-30] }
+    E-H: { is: [2019-01-01, 2024-11-30], oos: [2024-12-01, 2026-11-30] }
+  dev_eras: [E-A, E-B, E-C]
+  holdout_era: E-H
+
+backtest:
+  fill: next_open
+  index_series: spot          # D11
+  stock_direction: long_flat  # D14
+  index_direction: as_spec
+  cost_profiles: [realistic, none]
+  param_sensitivity: true
+  perturbation_pct: 10
+  risk_free_rate: 0.0         # D22
+  annualisation: 252
+  workers: 0
+
+synth:
+  methods: [shuffle, gaussian, sign_flip]   # D18, D28
+  n_paths: 20
+  instruments: [NIFTY 50, NIFTY BANK]
+  seed: 7
+
+selection:
+  min_is_trades: 10           # D21
+  n_grid: [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
+  max_n_fraction: 0.1         # D29
+  bootstrap_draws: 1000
+
+metrics:
+  pbo: { blocks: 16 }
+  spa: { bootstrap: 5000, mean_block: 10 }
+  neff: { method: participation_ratio }     # D12
+  minbtl: { target_sharpe: 1.0 }
+  bootstrap: { cluster: [instrument, era], draws: 2000 }   # D29
+
+detector:
+  population_top_pct: 5       # D17
+  label:
+    primary: oos_excess_sharpe_le_0         # D24
+    robustness: [oos_sharpe_le_0, oos_lt_half_is]
+  splits:
+    time: { train: [E-A, E-B], validate: [E-C], test: [E-H] }
+    instrument_folds: 5
+  models: [logistic_l2, tree_depth3]
+  baselines: [dsr_only, is_sharpe_only, is_trades_only]    # D30
+  robustness_models: [logistic_l2_complexity]              # D26
+  bootstrap: 2000
+  bootstrap_cluster: [instrument, era]
+
+api:
+  host: 127.0.0.1
+  port: 8000
+  cors_origins: ["http://localhost:5173"]
+  max_page_size: 500
+  allow_run_start: true       # D20

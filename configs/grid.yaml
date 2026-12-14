@@ -1,0 +1,19 @@
+# Grid families and ranges. Reference: docs/CONFIG.md section 7, D23.
+# Full grid: 2,327 base combinations x 6 risk overlays = 13,962 strategies.
+
+grid:
+  seed: 11
+  target_size: 9000          # matched to the LLM pilot's valid-strategy count after the pilot
+  sampling: random           # random draw from the full grid, without replacement
+  families:                  # range: [first, last, step], both ends included
+    sma_cross:   { fast: { range: [5, 50, 5] }, slow: { range: [60, 300, 10] } }                    # 10 x 25 = 250
+    ema_cross:   { fast: { range: [5, 50, 5] }, slow: { range: [60, 300, 10] } }                    # 250
+    price_vs_ma: { period: { range: [5, 400, 5] } }                                                 # 80
+    rsi_revert:  { period: [2, 3, 5, 7, 9, 14, 21, 28], entry: { range: [10, 40, 5] }, exit: { range: [50, 80, 5] } }   # 8 x 7 x 7 = 392
+    bb_revert:   { period: { range: [10, 100, 5] }, k: { range: [1.0, 3.0, 0.25] } }                # 19 x 9 = 171
+    donchian:    { entry: { range: [10, 200, 10] }, exit: { range: [5, 100, 5] } }                  # 20 x 20 = 400
+    roc_mom:     { period: { range: [5, 250, 5] }, threshold: [0, 1, 2, 3, 5, 7.5, 10, 15] }        # 50 x 8 = 400
+    macd_cross:  { fast: { range: [6, 20, 2] }, slow: { range: [22, 50, 4] }, signal: { range: [5, 15, 2] } }   # 8 x 8 x 6 = 384
+  risk_overlay:              # crossed with every base combination: 3 x 2 = 6
+    stop_loss_pct: [null, 5, 10]
+    max_holding_days: [null, 20]

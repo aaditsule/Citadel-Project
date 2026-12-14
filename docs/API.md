@@ -174,6 +174,31 @@ def build(fig_id: Literal["fig1","fig2","fig3","fig4","fig5","table1","table2","
 
 Each figure module also writes the exact plotted data as CSV next to the PDF.
 
+### 1.10 Configuration (`alphaillusion.config`)
+
+```python
+class ConfigError(ValueError)                                   # any config problem
+
+def load_config(path: str | Path, config_root: str | Path | None = None) -> Config
+    # Reads the file, merges its `extends` chain, validates. Raises ConfigError.
+def load_raw(path: str | Path, config_root: str | Path | None = None) -> dict
+    # The merged mapping before validation.
+
+def resolved_dict(cfg: Config) -> dict                          # JSON-compatible, dates as ISO strings
+def dump_resolved(cfg: Config) -> str                           # deterministic YAML, no `extends`
+def write_resolved(cfg: Config, path: str | Path) -> None       # config.resolved.yaml
+
+def load_env(env_file: str | Path | None = ".env",
+             environ: Mapping[str, str] | None = None) -> EnvSettings
+    # Secrets as SecretStr, plus artifacts_dir. The process environment overrides the file.
+```
+
+`Config` has one attribute per top-level section of `CONFIG.md`: `data`, `kite`, `splits`, `backtest`, `synth`, `selection`, `metrics`, `detector` and `api` always; `costs`, `grid` and `llm` only when a loaded file provides them (otherwise `None`); plus `experiment`, `seed` and `pools`. Section models are `UniverseConfig`, `GridConfig`, `LLMConfig`, `DetectorConfig` and so on. All models are frozen.
+
+- `Config.is_holdout` is true only for `experiment: holdout_final`.
+- `LLMConfig.require_pinned()` raises `ConfigError` while any `model` or `training_cutoff` is a placeholder or an alias; the generation commands call it.
+- `GridConfig.full_size()` is the number of strategies in the full grid (D23).
+
 ---
 
 ## Part 2 — REST service

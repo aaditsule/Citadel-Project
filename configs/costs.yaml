@@ -1,0 +1,29 @@
+# Cost profiles. Reference: docs/CONFIG.md section 6.
+# Rates are fractions of traded notional per side, from Zerodha's published charges,
+# checked on 2026-12-09. Re-check before the final run.
+
+costs:
+  profiles:
+    none: { enabled: false }
+
+    realistic:
+      equity_delivery:        # stocks, held overnight
+        brokerage: 0.0
+        stt: { buy: 0.001, sell: 0.001 }          # 0.1% both sides
+        exchange_txn: 0.0000307                   # NSE 0.00307%
+        sebi: 0.000001                            # Rs 10 per crore
+        stamp: { buy: 0.00015, sell: 0.0 }        # 0.015% buy side
+        gst_rate: 0.18                            # on brokerage + sebi + exchange_txn
+        slippage_bps: 5
+      index_futures:
+        brokerage: { rate: 0.0003, cap_inr: 20, assumed_notional_inr: 1500000 }
+        stt: { buy: 0.0, sell: 0.0005 }           # 0.05% sell side
+        exchange_txn: 0.0000183                   # NSE 0.00183%
+        sebi: 0.000001
+        stamp: { buy: 0.00002, sell: 0.0 }        # 0.002% buy side
+        gst_rate: 0.18
+        slippage_bps: 2
+        roll_cost_bps_per_month: 2                # applied while a position is held, D11
+
+    low:  { inherit: realistic, slippage_multiplier: 0.5 }
+    high: { inherit: realistic, slippage_multiplier: 3.0 }

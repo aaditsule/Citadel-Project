@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "Research software for the paper 'The Alpha Illusion'. Not a trading system."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
+]
 
 [dependency-groups]
 dev = [
@@ -13,6 +17,7 @@ dev = [
     "pytest",
     "pytest-xdist",
     "ruff",
+    "types-pyyaml>=6.0.12.20261206",
 ]
 
 [build-system]
@@ -36,10 +41,11 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "NPY", "RUF"]
 python_version = "3.12"
 strict = true
 files = ["src"]
+plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers --strict-config"
+addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 xfail_strict = true
 markers = [
     "slow: excluded from `make check`; included in `make test-all`",
