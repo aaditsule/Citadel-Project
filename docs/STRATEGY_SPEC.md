@@ -186,9 +186,21 @@ Computed by `alphaillusion/spec/complexity.py` and stored per strategy.
 
 `n_params` is the "number of parameters" in the plan and the paper.
 
+The measures are taken on the spec as written, not on its canonical form: an indicator declared twice counts twice. A `const` of 0 counts; a `lag` of 0 and a null risk member do not. `depth` follows D33.
+
 ## 7. Parameter perturbation
 
 For the `param_sensitivity` feature, each free numeric value is moved by −10% and +10% in turn (integers rounded away from the original, clipped to the valid range), one at a time. Perturbed specs that fail validation are skipped. See `SDD.md` §6.4.
+
+In detail:
+
+- The free numeric values are exactly those counted by `n_params`, taken in a fixed order: indicator parameters in listed order, then the condition trees (`entry`, `exit`, `short_entry`, `short_exit`; left operand before right), then the risk members. For each, the lower value comes first.
+- An integer *v* becomes ⌊0.9·*v*⌋ and ⌈1.1·*v*⌉, so it always moves by at least 1: 14 gives 12 and 16; 20 gives 18 and 22. A non-integer *v* becomes 0.9·*v* and 1.1·*v*: 30 gives 27 and 33.
+- After clipping, a value equal to the original is dropped. This happens for a `const` of 0 and for a value already at the edge of its range (a period of 2 has no lower variant).
+- A non-zero `lag` is perturbed like any integer and may reach 0.
+- A variant that fails validation, such as a `macd` whose fast period reaches its slow period, is dropped. Every remaining variant differs from the original in exactly one value.
+- The percentage is `backtest.perturbation_pct`.
+
 
 ## 8. Grid families
 

@@ -6,17 +6,21 @@ from alphaillusion.spec.canonical import (
     spec_from_canonical,
     spec_hash,
 )
+from alphaillusion.spec.complexity import Complexity, complexity, perturbations
 from alphaillusion.spec.schema import IndicatorSpec, StrategySpec
 from alphaillusion.spec.validation import Reason, ValidationResult, parse_and_validate
 
 __all__ = [
+    "Complexity",
     "IndicatorSpec",
     "Reason",
     "StrategySpec",
     "ValidationResult",
     "canonical_form",
     "canonical_json",
+    "complexity",
     "parse_and_validate",
+    "perturbations",
     "spec_from_canonical",
     "spec_hash",
 ]
