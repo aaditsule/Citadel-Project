@@ -30,6 +30,18 @@ def normalise_bars(bars: pd.DataFrame) -> pd.DataFrame
 ```
 
 ```python
+# kite.py: the only module that knows Kite's formats. Two GET requests, no order code.
+class KiteClient:
+    def __init__(self, config: KiteConfig, *, api_key: SecretStr, session: KiteSession)
+    def instrument_master(self, exchange: str | None = None) -> bytes      # CSV, verbatim
+    def candles(self, instrument_token: int, interval: Interval, start: date, end: date, *,
+                continuous: bool = False, oi: bool = False) -> list[CandlePage]
+        # CandlePage: start, end, body (verbatim). Several pages if the span was halved.
+    # Errors, all KiteError: KiteInputError (400), KiteSessionExpiredError (403 or expired),
+    # KiteUnavailableError (retries used up), KiteResponseError (anything undocumented).
+```
+
+```python
 # store.py
 def load_bars(symbol: str, interval: Interval = "day",
               start: date | None = None, end: date | None = None,

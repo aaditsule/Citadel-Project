@@ -89,7 +89,9 @@ assemble windows -> dedupe on timestamp -> sort -> write Parquet
 
 - **Resumable.** The journal (`artifacts/data/raw/fetch_journal.jsonl`) records each completed window. Restarting skips them.
 - **Raw responses kept.** Parquet files are built from the stored raw responses, so the transformation can be re-run and audited without calling the API.
-- **Error mapping.** HTTP 400 → input error; 403 → session expired; 429 → rate limited; 500/502/503/504 → transient server-side errors, retried.
+- **Error mapping.** HTTP 400 → input error; 403 → session expired; 429 → rate limited; 500/502/503/504 → transient server-side errors, retried. Any other status, a redirect, or a 200 without a candle list is an error at once. Kite's own message is kept in the 403 error, because a missing data subscription may also arrive as a 403.
+- **Rate and backoff.** Calls are spaced at least 1 / `kite.requests_per_second` apart, retries included, with no burst after an idle spell. Before retry *k* the client waits between half of and all of 2^(k−1) seconds, capped at 30. `kite.max_attempts` counts the first try.
+- **Halving.** Done inside the client: one request for a span may return several consecutive pages, each with its own dates and verbatim body, and each is journaled as its own window.
 - **One fetch, then freeze.** `alpha data freeze` splits bars at `splits.holdout_start`, writes `dev/` and `holdout/`, computes SHA-256 per file and writes `manifest.json`. After the freeze, `alpha data fetch` refuses to run without `--refetch`, and a refetch is recorded in the manifest history.
 
 ## 7. Instruments
