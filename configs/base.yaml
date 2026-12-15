@@ -61,7 +61,7 @@ selection:
 metrics:
   pbo: { blocks: 16 }
   spa: { bootstrap: 5000, mean_block: 10 }
-  neff: { method: participation_ratio }     # D12
+  neff: { method: participation_ratio, cluster_threshold: 0.5 }   # D12, D39
   minbtl: { target_sharpe: 1.0 }
   bootstrap: { cluster: [instrument, era], draws: 2000 }   # D29
 

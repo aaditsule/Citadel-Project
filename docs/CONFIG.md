@@ -146,7 +146,8 @@ Validation rules: no development era may include a date on or after `holdout_sta
 | `metrics.pbo.blocks` | `16` | S in CSCV |
 | `metrics.spa.bootstrap` | `5000` | Stationary bootstrap replications |
 | `metrics.spa.mean_block` | `10` | Mean block length in days |
-| `metrics.neff.method` | `participation_ratio` | Or `clustering` (D12) |
+| `metrics.neff.method` | `participation_ratio` | The corrected participation ratio; or `clustering` (D12, D39) |
+| `metrics.neff.cluster_threshold` | `0.5` | Clustering method only: clusters merge while their average correlation is at least this; strictly between 0 and 1 (D39) |
 | `metrics.minbtl.target_sharpe` | `1.0` | Annualised |
 | `metrics.bootstrap.cluster` | `[instrument, era]` | Cluster keys for confidence intervals; the synthetic path on signal-free data (D29) |
 | `metrics.bootstrap.draws` | `2000` | Cluster-bootstrap replications for the IS–OOS gap |

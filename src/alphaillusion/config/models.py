@@ -250,6 +250,8 @@ class SPAConfig(_Model):
 
 class NeffConfig(_Model):
     method: Literal["participation_ratio", "clustering"] = "participation_ratio"
+    cluster_threshold: float = Field(default=0.5, gt=0, lt=1)
+    """Clusters merge while their average correlation is at least this (D39)."""
 
 
 class MinBTLConfig(_Model):

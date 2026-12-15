@@ -149,7 +149,13 @@ def pbo_cscv(returns: np.ndarray, blocks: int = 16) -> PBOResult     # returns: 
     # n_combinations. Details in D38.
 def min_btl(n_trials: float, target_sharpe: float) -> float           # years
 def spa_test(returns: np.ndarray, bootstrap: int, mean_block: float, seed: int) -> SPAResult
-def n_eff(returns: np.ndarray, method: str = "participation_ratio") -> float
+def n_eff(returns: np.ndarray, method: str = "participation_ratio",
+          cluster_threshold: float = 0.5) -> float                    # returns: T x N; D12, D39
+def participation_ratio(returns: np.ndarray) -> NeffResult
+    # NeffResult: n_eff (corrected, primary), n_eff_raw (D12 as written), n_strategies,
+    # n_flat (constant columns left out), n_rows.
+def cluster_count(returns: np.ndarray, threshold: float = 0.5) -> int
+def correlation_eigenvalues(returns: np.ndarray) -> np.ndarray       # largest first
 def best_of_n_curve(trials: pd.DataFrame, n_grid: Sequence[int],
                     draws: int, seed: int, max_n_fraction: float = 0.1) -> pd.DataFrame
     # N values above max_n_fraction * len(trials) are dropped (D29).

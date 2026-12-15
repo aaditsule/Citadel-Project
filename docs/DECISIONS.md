@@ -45,6 +45,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D35 | Number and null leniency in a spec | Decided 2026-12-14 | Whole-number floats accepted as integers; explicit null means absent |
 | D37 | Definitions of summary statistics | Decided 2026-12-15 | Return: mean × 252; skew and kurtosis: population moments; drawdown: compounded, positive; turnover: annualised one-way |
 | D38 | PBO details | Decided 2026-12-15 | Earliest leftover rows dropped; a flat strategy has Sharpe 0 on that half |
+| D39 | N_eff details | Decided 2026-12-15 | Bias-corrected participation ratio is primary, raw value reported; flat strategies left out; clustering is average linkage cut at correlation 0.5 |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
 ## Decided
@@ -213,6 +214,13 @@ Fixed in the same task as implementation details, stated here because they touch
 ### D36 — Indicator identity in the spec hash
 `STRATEGY_SPEC.md` §5 renames indicator ids in order of first use and sorts `and`/`or` arguments by their canonical string. Each step depends on the other, so the procedure as written does not give one answer. **Proposal:** identify an indicator by its definition (type, input, params, output) and not by its id. Arguments are sorted with refs written as definitions; ids are assigned afterwards. Two consequences follow: a spec that declares the same indicator twice under two ids hashes the same as one that declares it once, and an `atr` hashes the same whatever `input` it carries, because `atr` ignores it.
 **Why:** `spec_hash` is meant to identify a strategy's logic, and both cases are the same logic. It is also the only reading found under which the hash is invariant to id renaming and argument order in every case (T-S2). **Effect on results:** the duplicate rate (D26) counts such pairs as duplicates. **Alternative:** treat each id as its own indicator; the hash then depends on argument order in rare cases with repeated definitions. **Cost of being wrong:** low until the first LLM pool is hashed; after that, a change means re-hashing the pool.
+
+### D39 — N_eff details
+Settled with the owner at the start of M3.6. Refines D12, which stays as written.
+
+1. **Finite-sample correction.** D12's participation ratio equals `N² / (N + Σ_{i≠j} r_ij²)`. From sample correlations it is biased low: independent series have `E[r²] = 1/(T − 1)`, so the value is near `N / (1 + (N − 1)/(T − 1))`, about 1,290 for 9,000 independent strategies over 1,500 days. The primary N_eff replaces each off-diagonal `r²` by its adjusted value `1 − (1 − r²)(T − 1)/(T − 2)` (adjusted R-squared), which averages zero for independent series and is 1 for identical ones. Individual adjusted values may be negative; only their total is floored at zero, so N_eff never exceeds N. The uncorrected value is computed and reported beside it. **Why:** H3a evaluates the expected-maximum formula at N_eff; without the correction N_eff would mostly measure the ratio of days to strategies. **Limits:** the adjustment is exact in expectation only at zero correlation and approximate elsewhere; the floor at zero leaves a small downward bias when N is far above T. **Alternatives rejected:** raw value as primary; raw value only.
+2. **Flat strategies.** A strategy whose return never changes in the window has no defined correlation. It is left out of both estimators and the number left out is reported. **Alternatives rejected:** counting each as one independent trial; refusing such inputs.
+3. **Clustering method.** Average-linkage hierarchical clustering on the distance `1 − r`; clusters merge while their average correlation is at least `metrics.neff.cluster_threshold`, default 0.5; N_eff is the number of clusters. It is deterministic. Unlike the participation ratio it uses the sign of the correlation, so a strategy and its mirror image count as two. **Alternatives rejected:** a threshold of 0.8; the ONC algorithm of López de Prado and Lewis that D12 mentions, which needs random initialisation and the source paper.
 
 ## Decisions to make later
 

@@ -222,7 +222,7 @@ All functions take plain arrays and return plain numbers or small dataframes. Ea
 | PBO | CSCV: split T into S blocks, form all S/2-block training sets, rank the IS-best strategy OOS, logit of relative rank; PBO = share of logits ≤ 0 | Bailey, Borwein, López de Prado & Zhu (2017) |
 | MinBTL | Minimum years of backtest so that E[max] of N skill-less trials stays below a target Sharpe | Bailey et al. (2014) |
 | SPA | Test that the best strategy does not beat the benchmark (zero), stationary bootstrap | Hansen (2005) |
-| N_eff | `(Σλ)² / Σλ²` on eigenvalues of the IS return correlation matrix; clustering count as robustness (D12) | — |
+| N_eff | `(Σλ)² / Σλ²` on eigenvalues of the IS return correlation matrix, which equals `N² / (N + Σ_{i≠j} r²)`; each off-diagonal `r²` is replaced by its adjusted value `1 − (1 − r²)(T − 1)/(T − 2)` to remove the finite-sample bias, and the uncorrected value is reported beside it. Robustness: number of clusters from average-linkage clustering on `1 − r`, cut at average correlation 0.5. Flat strategies are left out (D12, D39) | — |
 | Best-of-N curve | For each N on a log grid: draw B subsets of size N from the pool without replacement, pick the eligible strategy with the highest IS Sharpe, record its IS and OOS Sharpe and excess Sharpe; report median and 5–95% band. N values above one tenth of the pool being drawn from are dropped (D29) | — |
 
 DSR is reported twice: with N = raw trial count and with N = N_eff. The gap between them is a result.
