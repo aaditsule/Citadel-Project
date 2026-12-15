@@ -8,9 +8,9 @@ This file is the single place for build status. The agent updates it at the end 
 
 | Item | State |
 | --- | --- |
-| Phase | Stage 1 in progress: M2 tasks complete; M1 and M3 not started |
-| Next task | M3.1 or M1.1 (both unblocked; M5.1 needs only M2 and is also open) |
-| Blockers | None |
+| Phase | Stage 1 in progress: M2 tasks complete; M3 started; M1 not started |
+| Next task | M3.2 needs the DSR and PSR papers from the owner. Unblocked without papers: M3.3, M3.6, M3.7, M1.1, M5.1 |
+| Blockers | M3.2 and M3.4 need source papers (Bailey & López de Prado 2012, 2014; Bailey et al. 2014) as PDFs; M3.5 needs Hansen (2005) |
 | Awaiting owner | Confirm proposed decisions D11–D22 and D36 (`DECISIONS.md`); review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; Kite Connect app and API keys for the three LLM providers |
 
 ## Component gates
@@ -97,7 +97,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 
 | Task | Summary | Status | Date | Notes |
 | --- | --- | --- | --- | --- |
-| M3.1 | Sharpe, moments, drawdown, turnover | Not started | | |
+| M3.1 | Sharpe, moments, drawdown, turnover | Done | 2026-12-15 | T-M1 passes; every expected value is a hand calculation. D37 |
 | M3.2 | Expected maximum Sharpe, bound, PSR, DSR | Not started | | |
 | M3.3 | PBO by CSCV, vectorised | Not started | | |
 | M3.4 | MinBTL | Not started | | |
@@ -240,6 +240,7 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-14 | `CONFIG.md` did not state how `extends` merges or which keys an experiment file may have | `CONFIG.md` §2 | Merge rules written down; experiment files carry only `extends`, `experiment`, `seed`, `pools` until M6 adds more |
 | 2026-12-14 | `SDD.md` §2 placed seeds under `runner/`, but the synthetic-data and generator components also need seeds and IDs and must not import the runner | `SDD.md` §2, `API.md` §1.11 | `seeds.py`, `ids.py`, `log.py` are top-level modules of the package |
 | 2026-12-14 | `STRATEGY_SPEC.md` did not say how depth is counted, whether unknown fields are errors, how `14.0` and `null` are treated, where `output` sits, or what the full reason-code list is | `STRATEGY_SPEC.md` §3–4, `DECISIONS.md` | Owner decided D33–D35; `output` placement and the 23 reason codes written into `STRATEGY_SPEC.md` |
+| 2026-12-15 | The trial log names `return_ann`, `skew`, `kurt`, `max_dd` and `turnover` but no document defined them | `SDD.md` §6.8 (new), `API.md` §1.6, `DECISIONS.md` | Owner decided D37 |
 | 2026-12-15 | With the number check placed before the range in a field's type, pydantic enforced the range but exported it as `ge`/`le`, which are not JSON Schema keywords; a standard validator, and an LLM reading the schema, would have seen no ranges | — | Order swapped in `spec/schema.py`; ranges now export as `minimum`/`maximum`; a test guards it |
 | 2026-12-15 | The exported schema is the LLM's only format guidance (D31), but `STRATEGY_SPEC.md` did not say whether it carries the rules a JSON Schema cannot express | `STRATEGY_SPEC.md` intro | Whole-spec rules and vocabulary meanings are in the schema as description text, taken from `STRATEGY_SPEC.md` §3–4; owner to review with the prompt bank (L3) |
 | 2026-12-14 | The canonical-form steps in `STRATEGY_SPEC.md` §5 are circular (ids depend on argument order, argument order on ids), and canonical JSON cannot be parsed back as a spec because it has no `name` | `STRATEGY_SPEC.md` §5, `API.md` §1.3, `DECISIONS.md` | Procedure pinned down in §5; D36 proposed; `spec_from_canonical` added for the round trip in T-S4 |
@@ -252,6 +253,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-15 | M3.1 | `metrics/sharpe.py`: `sharpe`, `annualised_return`, `annualised_volatility`, `skewness`, `kurtosis`, `max_drawdown`, `turnover`, `exposure`, `excess_sharpe`. Pure functions; each docstring states source and units. Tests are hand calculations written out beside each assertion, plus a property test. Implementation choices: undefined statistics are `nan`; a series is tested for being constant on the data itself, because the computed standard deviation of a constant series can be a tiny non-zero number and would give an enormous Sharpe; moments are computed on deviations scaled by their largest value so tiny inputs do not underflow (the property test found a division by zero there); no risk-free parameter, since D22 sets it to zero and a caller can subtract a rate first. `exposure` and `excess_sharpe` are implemented here because `API.md` places them in `metrics`; their golden test T-B15 stays with M4.5 | M3.3 |
 | 2026-12-15 | M2.4 | `spec/export.py`: `json_schema`, `export_json_schema`; `schemas/strategy_spec.v1.json` committed. `cli.py`: `alpha spec validate <file>` (prints validity, hash, complexity; exit 1 with reason codes when invalid) and `alpha spec export-schema [--out]`. Tests: the committed file equals a fresh export; the schema is valid draft 2020-12 and states the documented ranges; schema and model agree on every fixture and on generated specs with one random replacement, deletion or addition. Implementation choices: pydantic's `title` and OpenAPI `discriminator` annotations are stripped from the export and description paragraphs are unwrapped, to keep the prompt short and standard. New dev dependencies: `jsonschema`, `types-jsonschema` (independent validator for T-S7). The fixture half of M2.4 was already done in M2.1 | M3.1 |
 | 2026-12-14 | M2.3 | `spec/complexity.py`: `complexity`, `numeric_slots` (the free numeric values with their schema ranges, read from the pydantic field constraints so ranges are stated once), `perturbed_values`, `perturbations`. Tests: hand counts for the ten fixtures, hand arithmetic for the perturbed values of the document's example, and a property test that every variant is valid and differs in exactly one value. Implementation choices: complexity is measured on the spec as written, not the canonical form; integer perturbation uses exact rational arithmetic (floating point turns 20 × 1.1 into just over 22, which would round to 23); non-integer results are kept to 12 significant digits; a lag may be perturbed to 0. `STRATEGY_SPEC.md` §6–7 state these details | M2.4 |
 | 2026-12-14 | M2.2 | `spec/canonical.py`: `canonical_form`, `canonical_json`, `spec_hash`, `spec_from_canonical`. Tests: a canonical string derived by hand for the document's example, 12 presentation changes that must not move the hash, 18 logic changes that must, and property tests over generated specs (`tests/helpers/spec_strategies.py`, a hypothesis generator of valid specs that later backtester tests will reuse). Implementation choices: own compact serialiser so number formatting is under control; whole-number floats below 1e15 are written as integers; `tests` added to pytest's `pythonpath` so test helpers can be imported | M2.3 |

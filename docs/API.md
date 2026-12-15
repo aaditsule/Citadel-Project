@@ -128,6 +128,12 @@ Adapters: `AnthropicProvider`, `OpenAIProvider`, `GoogleProvider`, and `ReplayPr
 
 ```python
 def sharpe(returns: np.ndarray, periods: int = 252) -> float
+def annualised_return(returns: np.ndarray, periods: int = 252) -> float      # D37
+def annualised_volatility(returns: np.ndarray, periods: int = 252) -> float
+def skewness(returns: np.ndarray) -> float                    # population moments, D37
+def kurtosis(returns: np.ndarray) -> float                    # raw, normal = 3
+def max_drawdown(returns: np.ndarray) -> float                # positive fraction, D37
+def turnover(positions: np.ndarray, periods: int = 252) -> float              # one-way, D37
 def exposure(positions: np.ndarray) -> float
 def excess_sharpe(returns: np.ndarray, positions: np.ndarray,
                   benchmark_returns: np.ndarray, periods: int = 252) -> float   # SDD 6.7
@@ -147,7 +153,7 @@ def best_of_n_curve(trials: pd.DataFrame, n_grid: Sequence[int],
     # N values above max_n_fraction * len(trials) are dropped (D29).
 ```
 
-Conventions: `psr` and `dsr` take **non-annualised** Sharpe and `kurt` as raw kurtosis (normal = 3). `sharpe()` returns annualised. Converting between them is the caller's job and is covered by tests.
+Conventions: `psr` and `dsr` take **non-annualised** Sharpe and `kurt` as raw kurtosis (normal = 3). `sharpe()` returns annualised. Converting between them is the caller's job and is covered by tests. Every function here returns `nan` where its statistic is undefined (too few observations, no variation) and raises `ValueError` for input that is not one-dimensional or holds a non-finite value.
 
 ### 1.7 Runner (`alphaillusion.runner`)
 

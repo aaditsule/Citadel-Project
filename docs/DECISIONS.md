@@ -43,6 +43,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D33 | Condition depth | Decided 2026-12-14 | A lone comparison has depth 1; the limit of 4 counts nodes on the longest path |
 | D34 | Unknown fields in a spec | Decided 2026-12-14 | Invalid, reason `unknown_field` |
 | D35 | Number and null leniency in a spec | Decided 2026-12-14 | Whole-number floats accepted as integers; explicit null means absent |
+| D37 | Definitions of summary statistics | Decided 2026-12-15 | Return: mean × 252; skew and kurtosis: population moments; drawdown: compounded, positive; turnover: annualised one-way |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
 ## Decided
@@ -185,6 +186,18 @@ A spec with any field the schema does not define is invalid, with reason `unknow
 
 ### D35 — Number and null leniency
 A whole-number float (`14.0`) is accepted where an integer is expected, as standard JSON Schema does. An explicit `null` for an optional field (`description`, `risk`, `short_entry`, `short_exit`, and the three risk members) means the field is absent. Strings (`"14"`), booleans and fractional values (`14.5`) are rejected for integer fields. **Why:** these are differences of notation, not of strategy.
+
+## Decided 2026-12-15 — summary statistics
+
+### D37 — Definitions of summary statistics
+The trial log names these columns but no document defined them. Settled with the owner at the start of M3.1.
+
+1. **Annualised return** (`*_return_ann`): arithmetic mean daily return × 252. It is the numerator of the annualised Sharpe ratio, so Sharpe = annualised return / annualised volatility. It is not a compound growth rate. **Alternative rejected:** CAGR, which would break that identity.
+2. **Skewness and kurtosis** (`is_skew`, `is_kurt`): from population moments, `m3 / m2^1.5` and `m4 / m2^2` with moments divided by *n*. Kurtosis is raw (normal = 3). These are the inputs to PSR and DSR. **Alternative rejected:** bias-corrected sample estimators.
+3. **Maximum drawdown** (`*_max_dd`): the largest peak-to-trough fall of the compounded equity curve, which starts at 1, reported as a positive fraction (0.25 = a 25% fall; 0 if the curve never falls).
+4. **Turnover** (`is_turnover`): mean absolute daily change in position × 252, the window starting flat. An entry or an exit counts 1 and a long-to-short flip counts 2, so ten round trips a year give 20. A position still open at the end of the window is not counted as closed.
+
+Annualised volatility (`*_vol_ann`) is the sample standard deviation (`ddof = 1`) × √252, as in the Sharpe ratio (`SDD.md` §6.6).
 
 ## Proposed 2026-12-14 — confirm or change
 

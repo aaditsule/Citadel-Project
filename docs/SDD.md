@@ -194,6 +194,21 @@ Computed separately for the IS and OOS windows:
 
 Excess Sharpe asks whether the strategy's timing added anything over holding the same average position. It defines the primary failure label. Selection of best-of-N winners still uses raw `is_sharpe`.
 
+### 6.8 Other summary statistics (D37)
+
+Computed per window by `alphaillusion.metrics`:
+
+| Column | Definition |
+| --- | --- |
+| `*_return_ann` | `mean(r) * 252` (arithmetic; the Sharpe numerator) |
+| `*_vol_ann` | `std(r, ddof=1) * sqrt(252)` |
+| `is_skew` | `m3 / m2^1.5`, population moments |
+| `is_kurt` | `m4 / m2^2`, population moments; raw, normal = 3 |
+| `*_max_dd` | Largest peak-to-trough fall of the compounded equity curve starting at 1, as a positive fraction |
+| `is_turnover` | `mean(abs(change in position)) * 252`, the window starting flat; a flip counts 2 |
+
+A statistic that is undefined (fewer than two observations, or no variation in the series) is null.
+
 ## 7. Metrics
 
 All functions take plain arrays and return plain numbers or small dataframes. Each cites its source in the docstring and is tested against that source (`TESTING.md` §5).
