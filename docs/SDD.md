@@ -227,6 +227,8 @@ All functions take plain arrays and return plain numbers or small dataframes. Ea
 
 DSR is reported twice: with N = raw trial count and with N = N_eff. The gap between them is a result.
 
+**PBO details (D38).** Blocks are consecutive and equal; if T is not a multiple of S the earliest `T mod S` rows are dropped. A strategy with no variation on a half has Sharpe 0 there. Relative rank is `rank / (N + 1)` with rank 1 the worst and ties sharing their average rank; a tie for in-sample best goes to the lowest column index. The implementation never revisits the rows: it keeps per-block sums and takes matrix products with the block-membership matrix, and it uses the fact that each combination's two halves are those of its mirror image with the roles swapped. Measured on the development machine, S = 16 and 1,480 rows: 0.9 s for 1,000 strategies, 8.4 s for 9,000.
+
 **Intervals (D29).** The 5–95% band of a best-of-N curve describes variation across subsets, not sampling uncertainty about the market. Confidence intervals for the IS–OOS gap and for detector AUC come from a cluster bootstrap that resamples whole (instrument, era) clusters; on signal-free data the cluster is the synthetic path. Index-level results (two correlated instruments) are reported as point values without intervals.
 
 ## 8. Experiments
@@ -294,4 +296,4 @@ This is a guard against mistakes, not against a determined user. The ledger and 
 
 ## 14. Performance
 
-Indicators are computed once per (instrument, indicator type, parameters) and cached within a run, since many strategies share them. Trials are parallelised across processes by instrument. Returns matrices are `float32`. PBO with S = 16 evaluates 12,870 combinations and should be vectorised over strategies.
+Indicators are computed once per (instrument, indicator type, parameters) and cached within a run, since many strategies share them. Trials are parallelised across processes by instrument. Returns matrices are `float32`. PBO with S = 16 evaluates 12,870 combinations and is vectorised over strategies (timings in section 7).

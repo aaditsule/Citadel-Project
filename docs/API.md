@@ -145,6 +145,8 @@ def psr(sr: float, sr_benchmark: float, n_obs: int, skew: float, kurt: float) ->
 def dsr(sr: float, n_trials: float, sharpe_std: float,
         n_obs: int, skew: float, kurt: float) -> float
 def pbo_cscv(returns: np.ndarray, blocks: int = 16) -> PBOResult     # returns: T x N matrix
+    # PBOResult: pbo, logits, is_best, n_strategies, n_blocks, block_length, rows_dropped,
+    # n_combinations. Details in D38.
 def min_btl(n_trials: float, target_sharpe: float) -> float           # years
 def spa_test(returns: np.ndarray, bootstrap: int, mean_block: float, seed: int) -> SPAResult
 def n_eff(returns: np.ndarray, method: str = "participation_ratio") -> float

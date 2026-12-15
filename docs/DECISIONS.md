@@ -44,6 +44,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D34 | Unknown fields in a spec | Decided 2026-12-14 | Invalid, reason `unknown_field` |
 | D35 | Number and null leniency in a spec | Decided 2026-12-14 | Whole-number floats accepted as integers; explicit null means absent |
 | D37 | Definitions of summary statistics | Decided 2026-12-15 | Return: mean × 252; skew and kurtosis: population moments; drawdown: compounded, positive; turnover: annualised one-way |
+| D38 | PBO details | Decided 2026-12-15 | Earliest leftover rows dropped; a flat strategy has Sharpe 0 on that half |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
 ## Decided
@@ -198,6 +199,14 @@ The trial log names these columns but no document defined them. Settled with the
 4. **Turnover** (`is_turnover`): mean absolute daily change in position × 252, the window starting flat. An entry or an exit counts 1 and a long-to-short flip counts 2, so ten round trips a year give 20. A position still open at the end of the window is not counted as closed.
 
 Annualised volatility (`*_vol_ann`) is the sample standard deviation (`ddof = 1`) × √252, as in the Sharpe ratio (`SDD.md` §6.6).
+
+### D38 — PBO details
+Settled with the owner at the start of M3.3; `SDD.md` §7 gives the CSCV procedure but not these points.
+
+1. **Rows that do not divide.** When the number of rows is not a multiple of the number of blocks S, the earliest `T mod S` rows are dropped so that all blocks are equal, as the published procedure assumes. The count dropped is reported in the result. **Alternatives rejected:** dropping the latest rows; blocks of unequal length.
+2. **A strategy with no variation on a half** (typically one that is flat throughout it) has Sharpe 0 there. It is chosen in-sample only if every other strategy is negative, and out of sample it ranks above losers and below winners. **Alternatives rejected:** ranking it lowest, which treats inactivity as the worst loss; refusing such inputs, which would remove many sparse strategies from the calculation.
+
+Fixed in the same task as implementation details, stated here because they touch the number: tied out-of-sample Sharpes share their average rank; a tie for in-sample best goes to the lowest column index; the relative rank is `rank / (N + 1)` with rank 1 the worst; PBO is the share of logits ≤ 0 (`SDD.md` §7).
 
 ## Proposed 2026-12-14 — confirm or change
 
