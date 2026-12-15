@@ -21,7 +21,7 @@ Gates are defined in `TESTING.md` §4.
 | --- | --- | --- |
 | Data layer | M1 | No |
 | Strategy spec | M2 | No |
-| Metrics | M3 | No |
+| Metrics | M3 | Yes, 2026-12-15 (T-M1…M14 pass) |
 | Backtester | M4 | No |
 | Generators | M5 | No |
 | Experiment runner | M6 | No |
@@ -99,7 +99,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | --- | --- | --- | --- | --- |
 | M3.1 | Sharpe, moments, drawdown, turnover | Done | 2026-12-15 | T-M1 passes; every expected value is a hand calculation. D37 |
 | M3.2 | Expected maximum Sharpe, bound, PSR, DSR | Done | 2026-12-15 | T-M2, T-M3, T-M4, T-M12 pass. The DSR paper's worked example reproduces (0.1132, 0.9004, and both 0.9505 variants), as does the PSR paper's (0.982, 0.913, 0.953). D40 proposed |
-| M3.3 | PBO by CSCV, vectorised | Done | 2026-12-15 | T-M5, T-M6, T-M7 pass. 8.4 s for 9,000 strategies at S = 16. D38. To check against the paper when the owner supplies it |
+| M3.3 | PBO by CSCV, vectorised | Done | 2026-12-15 | T-M5, T-M6, T-M7 pass. 8.4 s for 9,000 strategies at S = 16. D38. Checked against the paper (February 2015 revision): no change needed |
 | M3.4 | MinBTL | Done | 2026-12-15 | T-M8 passes: the paper's two stated figures reproduce (45 trials for five years, 7 for two years, at a target Sharpe of 1) |
 | M3.5 | SPA with stationary bootstrap | Done | 2026-12-15 | T-M9 passes. Three p-values (consistent reported). 5.7 s for 9,000 strategies and 5,000 resamples. D41 proposed |
 | M3.6 | N_eff, both methods | Done | 2026-12-15 | T-M10 passes for both methods. Corrected participation ratio is primary, raw also returned; clustering is average linkage cut at 0.5 (D39). 0.9 s and 9.9 s for 9,000 strategies over 1,500 days |
@@ -248,7 +248,8 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-15 | T-M12 refers to "the wrapper" for DSR, which no document defined | `API.md` §1.6 | `dsr_from_returns` added: it takes the return series and the caller's per-period Sharpe and refuses a value that does not match the series |
 | 2026-12-15 | The PSR paper's example prints its inputs to three decimals; on those inputs the third value is 0.9535 against the printed 0.953 | — | That test allows one unit of the last printed digit; the DSR example reproduces to all four printed decimals |
 | 2026-12-15 | The participation ratio of D12, computed from sample correlations, is biased low when strategies outnumber days: 1,285 for 9,000 independent simulated strategies over 1,500 days. D12 also did not say which clustering to use or what to do with a flat strategy | `SDD.md` §7, `API.md` §1.6, `CONFIG.md`, `DECISIONS.md` | Owner decided D39: corrected value is primary, raw reported beside it. `PREREGISTRATION.md` still has a blank for the primary N_eff method; the owner fills it |
-| 2026-12-15 | PBO was implemented from the procedure in `SDD.md` §7 without the Bailey et al. (2017) paper to hand. No expected value in the tests comes from the paper: they use hand calculation, a brute-force reference and statistical properties | `SDD.md` §7 | When the owner supplies the PDF, check the rank and logit conventions against it and add a worked example from it if it has one |
+| 2026-12-15 | PBO was implemented from the procedure in `SDD.md` §7 without the Bailey et al. (2017) paper to hand. No expected value in the tests comes from the paper: they use hand calculation, a brute-force reference and statistical properties | `SDD.md` §7 | Closed 2026-12-15: rank, relative rank, logit and estimator match Algorithm 2.3 and section 3.1. The page-9 ranking example and the combination counts are now tests. The PBO figures of its section 6 (55%, 13%) come from unpublished random series and cannot be reproduced |
+| 2026-12-15 | The PBO paper is not consistent about the middle rank: Eq. (2.2) counts rank < N/2, section 3.1 counts logits up to 0. It also prints 12,780 combinations for S = 16 where its own Eq. (2.3) gives 12,870 | `SDD.md` §7 | Kept the estimator of section 3.1, as `SDD.md` already specified; the two differ by about 1/N |
 | 2026-12-15 | The trial log names `return_ann`, `skew`, `kurt`, `max_dd` and `turnover` but no document defined them | `SDD.md` §6.8 (new), `API.md` §1.6, `DECISIONS.md` | Owner decided D37 |
 | 2026-12-15 | With the number check placed before the range in a field's type, pydantic enforced the range but exported it as `ge`/`le`, which are not JSON Schema keywords; a standard validator, and an LLM reading the schema, would have seen no ranges | — | Order swapped in `spec/schema.py`; ranges now export as `minimum`/`maximum`; a test guards it |
 | 2026-12-15 | The exported schema is the LLM's only format guidance (D31), but `STRATEGY_SPEC.md` did not say whether it carries the rules a JSON Schema cannot express | `STRATEGY_SPEC.md` intro | Whole-spec rules and vocabulary meanings are in the schema as description text, taken from `STRATEGY_SPEC.md` §3–4; owner to review with the prompt bank (L3) |

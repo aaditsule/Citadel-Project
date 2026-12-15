@@ -2,8 +2,9 @@
 cross-validation (CSCV).
 
 Source: Bailey, Borwein, López de Prado and Zhu (2017), "The probability of backtest
-overfitting", Journal of Computational Finance 20(4); procedure as summarised in
-docs/SDD.md section 7, with the details below fixed by D38.
+overfitting", Journal of Computational Finance 20(4); checked against the authors'
+February 2015 revision: Algorithm 2.3 (procedure) and section 3.1 (PBO as the mass of
+the logit distribution up to zero). Details the paper leaves open are fixed by D38.
 
 Procedure, for a ``T x N`` matrix of daily returns (one column per strategy):
 
@@ -15,7 +16,8 @@ Procedure, for a ``T x N`` matrix of daily returns (one column per strategy):
    ``N`` out-of-sample Sharpes (1 = worst). The relative rank is ``rank / (N + 1)``
    and the logit is ``ln(w / (1 - w))``.
 4. PBO is the share of combinations whose logit is at most zero: how often the
-   in-sample winner lands in the bottom half out of sample.
+   in-sample winner lands in the bottom half out of sample. A logit of exactly zero
+   (the winner is the median strategy, possible only for odd ``N`` or with ties) counts.
 
 Details (D38): a strategy with no variation on a set has Sharpe 0 there; tied
 out-of-sample Sharpes share their average rank; a tie for in-sample best goes to the

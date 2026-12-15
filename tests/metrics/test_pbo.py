@@ -100,6 +100,36 @@ def test_logit_of_exactly_zero_counts_as_overfit() -> None:
     assert result.pbo == 1.0
 
 
+# ------------------------------------------------------------- the paper's figures
+# Bailey, Borwein, López de Prado and Zhu, "The probability of backtest overfitting",
+# revision of February 2015 (page numbers are that version's).
+
+
+def test_ranking_example_of_the_paper() -> None:
+    # Page 9: for N = 3, in-sample Sharpe (0.5, 1.1, 0.7) and out-of-sample Sharpe
+    # (0.6, 0.7, 1.3) give ranks (1, 3, 2) and (1, 2, 3), so rank 1 is the worst.
+    # The in-sample best is the second strategy; its out-of-sample rank is 2, so by
+    # steps f and g on page 12 its relative rank is 2/4 and its logit 0.
+    # The mirrored combination picks the third strategy, whose rank in the first
+    # vector is 2 as well: logit 0 again.
+    # Two rows m + d and m - d with d = 1/sqrt(2) have mean m and sample deviation
+    # 1, so the Sharpe ratio of each block is exactly the paper's figure.
+    first = np.array([0.5, 1.1, 0.7])
+    second = np.array([0.6, 0.7, 1.3])
+    d = 1 / math.sqrt(2)
+    result = pbo_cscv(np.array([first + d, first - d, second + d, second - d]), blocks=2)
+    assert result.is_best.tolist() == [1, 2]
+    assert result.logits.tolist() == [0.0, 0.0]
+
+
+def test_combination_counts_of_the_paper() -> None:
+    # Figure 1: six combinations for S = 4. Page 22: 924 for S = 12 and 2,704,156
+    # for S = 24. Pages 11 and 22 print 12,780 for S = 16; Eq. (2.3) gives 12,870,
+    # so that figure is a misprint with two digits swapped.
+    assert [n_cscv_combinations(s) for s in (4, 12, 24)] == [6, 924, 2_704_156]
+    assert n_cscv_combinations(16) == 12_870
+
+
 # --------------------------------------------------------------------------- T-M7
 
 
