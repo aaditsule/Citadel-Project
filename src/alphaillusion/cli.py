@@ -98,13 +98,38 @@ def synth_build(config: ConfigOption = None) -> None:
 @spec_app.command("validate")
 def spec_validate(file: Annotated[Path, typer.Argument(help="Strategy spec JSON file.")]) -> None:
     """Validate a spec; print hash and complexity."""
-    _not_implemented("M2.1")
+    from alphaillusion.spec import complexity, parse_and_validate, spec_hash
+
+    try:
+        text = file.read_text(encoding="utf-8")
+    except OSError as exc:
+        typer.echo(f"Cannot read {file}: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    result = parse_and_validate(text)
+    if result.spec is None:
+        typer.echo("invalid")
+        for reason in result.reasons:
+            typer.echo(f"  {reason}")
+        raise typer.Exit(code=1)
+    typer.echo("valid")
+    typer.echo(f"  spec_hash     {spec_hash(result.spec)}")
+    for measure, value in complexity(result.spec).model_dump().items():
+        typer.echo(f"  {measure:<13} {value}")
 
 
 @spec_app.command("export-schema")
-def spec_export_schema() -> None:
+def spec_export_schema(
+    out: Annotated[
+        Path | None,
+        typer.Option("--out", help="Output file; default schemas/strategy_spec.v1.json."),
+    ] = None,
+) -> None:
     """Write schemas/strategy_spec.v1.json."""
-    _not_implemented("M2.4")
+    from alphaillusion.spec.export import DEFAULT_SCHEMA_PATH, export_json_schema
+
+    path = out if out is not None else DEFAULT_SCHEMA_PATH
+    export_json_schema(path)
+    typer.echo(f"Wrote {path}")
 
 
 # ---------------------------------------------------------------------------- gen

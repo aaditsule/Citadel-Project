@@ -18,10 +18,12 @@ alpha = "alphaillusion.cli:app"
 [dependency-groups]
 dev = [
     "hypothesis",
+    "jsonschema>=4.26.0",
     "mypy",
     "pytest",
     "pytest-xdist",
     "ruff",
+    "types-jsonschema>=4.26.0.20261006",
     "types-pyyaml>=6.0.12.20261206",
 ]
 

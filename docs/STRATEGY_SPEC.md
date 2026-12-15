@@ -4,6 +4,11 @@ Both generators emit this JSON format. One schema validates both. One backtester
 
 The schema's source of truth is the pydantic model in `alphaillusion/spec/schema.py`; a JSON Schema file is exported from it to `schemas/strategy_spec.v1.json` and is what the LLM is shown.
 
+The exported file is JSON Schema draft 2020-12, written by `alpha spec export-schema` and committed; a test fails if it is out of date. Two things about it matter for the experiment:
+
+- **It expresses the schema stage only.** A JSON Schema cannot state that refs resolve or that a tree is at most 4 deep. Those whole-spec rules (section 4, semantic stage) are written into the schema as `description` text, so the model is told them, but only `parse_and_validate` enforces them.
+- **Its descriptions are prompt text.** They come from the class docstrings and field descriptions in `schema.py`: what each indicator and operator means, and the whole-spec rules. Changing one changes what the LLM reads, so they are reviewed with the prompt bank (L3) and frozen with the spec (section 11).
+
 ## 1. Design constraints
 
 - **Closed vocabulary.** A fixed list of indicators and operators. No free expressions, no code.

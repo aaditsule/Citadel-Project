@@ -1,0 +1,768 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Strategy spec v1",
+  "$defs": {
+    "AtrIndicator": {
+      "additionalProperties": false,
+      "description": "Average true range. `input` is ignored.",
+      "properties": {
+        "id": {
+          "description": "Name of this indicator. Conditions refer to it with `ref`. Must be unique.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "input": {
+          "default": "close",
+          "description": "Series the indicator is computed on. `volume` is not available for index instruments.",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "atr",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/PeriodParams2To100"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "params"
+      ],
+      "type": "object"
+    },
+    "BBandsIndicator": {
+      "additionalProperties": false,
+      "description": "Bollinger bands. `output` selects the component: the upper band, the middle band (the moving average), or the lower band.",
+      "properties": {
+        "id": {
+          "description": "Name of this indicator. Conditions refer to it with `ref`. Must be unique.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "input": {
+          "default": "close",
+          "description": "Series the indicator is computed on. `volume` is not available for index instruments.",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "bbands",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/BBandsParams"
+        },
+        "output": {
+          "enum": [
+            "upper",
+            "middle",
+            "lower"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "params",
+        "output"
+      ],
+      "type": "object"
+    },
+    "BBandsParams": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "maximum": 400,
+          "minimum": 5,
+          "type": "integer"
+        },
+        "k": {
+          "description": "Band width in standard deviations.",
+          "maximum": 4.0,
+          "minimum": 0.5,
+          "type": "number"
+        }
+      },
+      "required": [
+        "period",
+        "k"
+      ],
+      "type": "object"
+    },
+    "Comparison": {
+      "additionalProperties": false,
+      "description": "Compares two operands. `gt`, `lt`, `ge`, `le`: left is greater than, less than, at least, at most right on the signal bar. `cross_above`, `cross_below`: left crosses above / below right between the previous bar and the signal bar. The two operands must not both be constants.",
+      "properties": {
+        "op": {
+          "enum": [
+            "gt",
+            "lt",
+            "ge",
+            "le",
+            "cross_above",
+            "cross_below"
+          ],
+          "type": "string"
+        },
+        "left": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RefOperand"
+            },
+            {
+              "$ref": "#/$defs/PriceOperand"
+            },
+            {
+              "$ref": "#/$defs/ConstOperand"
+            }
+          ]
+        },
+        "right": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RefOperand"
+            },
+            {
+              "$ref": "#/$defs/PriceOperand"
+            },
+            {
+              "$ref": "#/$defs/ConstOperand"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "left",
+        "right"
+      ],
+      "type": "object"
+    },
+    "ConstOperand": {
+      "additionalProperties": false,
+      "description": "A constant number.",
+      "properties": {
+        "const": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "const"
+      ],
+      "type": "object"
+    },
+    "Logical": {
+      "additionalProperties": false,
+      "description": "True when all (`and`) or any (`or`) of 2 to 6 conditions are true.",
+      "properties": {
+        "op": {
+          "enum": [
+            "and",
+            "or"
+          ],
+          "type": "string"
+        },
+        "args": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Comparison"
+              },
+              {
+                "$ref": "#/$defs/Logical"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              }
+            ]
+          },
+          "maxItems": 6,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "op",
+        "args"
+      ],
+      "type": "object"
+    },
+    "MacdIndicator": {
+      "additionalProperties": false,
+      "description": "MACD. `output` selects the component: the MACD line, its signal line, or the histogram (line minus signal).",
+      "properties": {
+        "id": {
+          "description": "Name of this indicator. Conditions refer to it with `ref`. Must be unique.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "input": {
+          "default": "close",
+          "description": "Series the indicator is computed on. `volume` is not available for index instruments.",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "macd",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/MacdParams"
+        },
+        "output": {
+          "enum": [
+            "line",
+            "signal",
+            "hist"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "params",
+        "output"
+      ],
+      "type": "object"
+    },
+    "MacdParams": {
+      "additionalProperties": false,
+      "description": "`fast` must be less than `slow`.",
+      "properties": {
+        "fast": {
+          "maximum": 100,
+          "minimum": 2,
+          "type": "integer"
+        },
+        "slow": {
+          "maximum": 400,
+          "minimum": 3,
+          "type": "integer"
+        },
+        "signal": {
+          "maximum": 100,
+          "minimum": 2,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fast",
+        "slow",
+        "signal"
+      ],
+      "type": "object"
+    },
+    "Not": {
+      "additionalProperties": false,
+      "description": "True when the condition is false.",
+      "properties": {
+        "op": {
+          "const": "not",
+          "type": "string"
+        },
+        "arg": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Comparison"
+            },
+            {
+              "$ref": "#/$defs/Logical"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "arg"
+      ],
+      "type": "object"
+    },
+    "PeriodParams1To400": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "maximum": 400,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "type": "object"
+    },
+    "PeriodParams2To100": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "maximum": 100,
+          "minimum": 2,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "type": "object"
+    },
+    "PeriodParams2To400": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "maximum": 400,
+          "minimum": 2,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "type": "object"
+    },
+    "PeriodParams5To400": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "maximum": 400,
+          "minimum": 5,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "type": "object"
+    },
+    "PriceOperand": {
+      "additionalProperties": false,
+      "description": "A price of the instrument.",
+      "properties": {
+        "price": {
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close"
+          ],
+          "type": "string"
+        },
+        "lag": {
+          "default": 0,
+          "description": "Number of bars before the signal bar to read the value from. 0 is the signal bar.",
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "price"
+      ],
+      "type": "object"
+    },
+    "RefOperand": {
+      "additionalProperties": false,
+      "description": "The value of an indicator.",
+      "properties": {
+        "ref": {
+          "description": "The `id` of an indicator in `indicators`.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "lag": {
+          "default": 0,
+          "description": "Number of bars before the signal bar to read the value from. 0 is the signal bar.",
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "type": "object"
+    },
+    "Risk": {
+      "additionalProperties": false,
+      "description": "Optional exits. Each is checked on the close and may be null.",
+      "properties": {
+        "stop_loss_pct": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exit when the close is this many percent against the entry price."
+        },
+        "take_profit_pct": {
+          "anyOf": [
+            {
+              "maximum": 200,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exit when the close is this many percent in favour of the entry price."
+        },
+        "max_holding_days": {
+          "anyOf": [
+            {
+              "maximum": 250,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exit after this many bars in the position."
+        }
+      },
+      "type": "object"
+    },
+    "RocIndicator": {
+      "additionalProperties": false,
+      "description": "Rate of change: percent change of `input` over `period` bars.",
+      "properties": {
+        "id": {
+          "description": "Name of this indicator. Conditions refer to it with `ref`. Must be unique.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "input": {
+          "default": "close",
+          "description": "Series the indicator is computed on. `volume` is not available for index instruments.",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "roc",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/PeriodParams1To400"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "params"
+      ],
+      "type": "object"
+    },
+    "RsiIndicator": {
+      "additionalProperties": false,
+      "description": "Relative strength index, from 0 to 100.",
+      "properties": {
+        "id": {
+          "description": "Name of this indicator. Conditions refer to it with `ref`. Must be unique.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "input": {
+          "default": "close",
+          "description": "Series the indicator is computed on. `volume` is not available for index instruments.",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "rsi",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/PeriodParams2To100"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "params"
+      ],
+      "type": "object"
+    },
+    "WindowIndicator": {
+      "additionalProperties": false,
+      "description": "`sma`, `ema`: moving average of `input`. `stddev`: rolling standard deviation of returns. `highest`, `lowest`: rolling maximum / minimum of `input` over the previous `period` bars, excluding the current bar.",
+      "properties": {
+        "id": {
+          "description": "Name of this indicator. Conditions refer to it with `ref`. Must be unique.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "input": {
+          "default": "close",
+          "description": "Series the indicator is computed on. `volume` is not available for index instruments.",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "sma",
+            "ema",
+            "stddev",
+            "highest",
+            "lowest"
+          ],
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/PeriodParams2To400"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "params"
+      ],
+      "type": "object"
+    },
+    "ZscoreIndicator": {
+      "additionalProperties": false,
+      "description": "Z-score: (input - rolling mean) / rolling standard deviation.",
+      "properties": {
+        "id": {
+          "description": "Name of this indicator. Conditions refer to it with `ref`. Must be unique.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "input": {
+          "default": "close",
+          "description": "Series the indicator is computed on. `volume` is not available for index instruments.",
+          "enum": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "zscore",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/PeriodParams5To400"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "params"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One trading strategy on daily bars for a single instrument.\n\nRules beyond the field types: every indicator must be used by at least one condition; every `ref` must be the `id` of an indicator; indicator ids are unique. `short_entry` and `short_exit` are both required when `direction` is `long_short` and must both be absent when it is `long_only`. All conditions together contain at most 12 comparisons. A condition is nested at most 4 levels deep, counting the comparison itself as one level. No field other than those defined here is allowed.",
+  "properties": {
+    "spec_version": {
+      "description": "Always 1.",
+      "maximum": 1,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "name": {
+      "description": "Short name.",
+      "maxLength": 80,
+      "minLength": 1,
+      "type": "string"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional plain-language summary."
+    },
+    "direction": {
+      "description": "`long_only`: long or flat. `long_short`: long, short or flat.",
+      "enum": [
+        "long_only",
+        "long_short"
+      ],
+      "type": "string"
+    },
+    "indicators": {
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/WindowIndicator"
+          },
+          {
+            "$ref": "#/$defs/RsiIndicator"
+          },
+          {
+            "$ref": "#/$defs/RocIndicator"
+          },
+          {
+            "$ref": "#/$defs/ZscoreIndicator"
+          },
+          {
+            "$ref": "#/$defs/AtrIndicator"
+          },
+          {
+            "$ref": "#/$defs/MacdIndicator"
+          },
+          {
+            "$ref": "#/$defs/BBandsIndicator"
+          }
+        ]
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "type": "array"
+    },
+    "entry": {
+      "description": "Condition to open a long position.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Comparison"
+        },
+        {
+          "$ref": "#/$defs/Logical"
+        },
+        {
+          "$ref": "#/$defs/Not"
+        }
+      ]
+    },
+    "exit": {
+      "description": "Condition to close a long position.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Comparison"
+        },
+        {
+          "$ref": "#/$defs/Logical"
+        },
+        {
+          "$ref": "#/$defs/Not"
+        }
+      ]
+    },
+    "short_entry": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Comparison"
+            },
+            {
+              "$ref": "#/$defs/Logical"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Condition to open a short position."
+    },
+    "short_exit": {
+      "anyOf": [
+        {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Comparison"
+            },
+            {
+              "$ref": "#/$defs/Logical"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Condition to close a short position."
+    },
+    "risk": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Risk"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "spec_version",
+    "name",
+    "direction",
+    "indicators",
+    "entry",
+    "exit"
+  ],
+  "type": "object"
+}

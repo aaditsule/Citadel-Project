@@ -73,7 +73,8 @@ class Complexity(BaseModel):                          # STRATEGY_SPEC.md section
 
 def complexity(spec: StrategySpec) -> Complexity
 def perturbations(spec: StrategySpec, pct: float) -> list[StrategySpec]
-def export_json_schema(path: Path) -> None
+def json_schema() -> dict                             # draft 2020-12
+def export_json_schema(path: Path = Path("schemas/strategy_spec.v1.json")) -> None
 ```
 
 ### 1.4 Backtester (`alphaillusion.backtest`)

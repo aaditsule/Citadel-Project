@@ -8,10 +8,10 @@ This file is the single place for build status. The agent updates it at the end 
 
 | Item | State |
 | --- | --- |
-| Phase | Stage 1 in progress: M2 started |
-| Next task | M2.4; M1.1 and M3.1 are also unblocked |
+| Phase | Stage 1 in progress: M2 tasks complete; M1 and M3 not started |
+| Next task | M3.1 or M1.1 (both unblocked; M5.1 needs only M2 and is also open) |
 | Blockers | None |
-| Awaiting owner | Confirm proposed decisions D11–D22 and D36 (`DECISIONS.md`); review the reason-code table (`STRATEGY_SPEC.md` §4); Kite Connect app and API keys for the three LLM providers |
+| Awaiting owner | Confirm proposed decisions D11–D22 and D36 (`DECISIONS.md`); review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; Kite Connect app and API keys for the three LLM providers |
 
 ## Component gates
 
@@ -91,7 +91,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M2.1 | Pydantic models and two-stage validation with reason codes | Done | 2026-12-14 | T-S1 passes on 10 valid and 61 invalid fixtures; every one of the 23 reason codes has a fixture. D33–D35 |
 | M2.2 | Canonical form and hash | Done | 2026-12-14 | T-S2, T-S3, T-S4 pass; the document's example matches a hand-derived canonical string. D36 proposed |
 | M2.3 | Complexity measures | Done | 2026-12-14 | T-S5 (hand counts on all ten valid fixtures) and T-S8 pass |
-| M2.4 | JSON Schema export | Not started | | |
+| M2.4 | JSON Schema export | Done | 2026-12-15 | T-S7 passes on all fixtures and on 500 mutated specs. `alpha spec validate` and `alpha spec export-schema` work. Gate still open: T-S6 belongs to M5.1 |
 
 ### M3 — Metrics (FR-M1, M2)
 
@@ -240,8 +240,10 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-14 | `CONFIG.md` did not state how `extends` merges or which keys an experiment file may have | `CONFIG.md` §2 | Merge rules written down; experiment files carry only `extends`, `experiment`, `seed`, `pools` until M6 adds more |
 | 2026-12-14 | `SDD.md` §2 placed seeds under `runner/`, but the synthetic-data and generator components also need seeds and IDs and must not import the runner | `SDD.md` §2, `API.md` §1.11 | `seeds.py`, `ids.py`, `log.py` are top-level modules of the package |
 | 2026-12-14 | `STRATEGY_SPEC.md` did not say how depth is counted, whether unknown fields are errors, how `14.0` and `null` are treated, where `output` sits, or what the full reason-code list is | `STRATEGY_SPEC.md` §3–4, `DECISIONS.md` | Owner decided D33–D35; `output` placement and the 23 reason codes written into `STRATEGY_SPEC.md` |
+| 2026-12-15 | With the number check placed before the range in a field's type, pydantic enforced the range but exported it as `ge`/`le`, which are not JSON Schema keywords; a standard validator, and an LLM reading the schema, would have seen no ranges | — | Order swapped in `spec/schema.py`; ranges now export as `minimum`/`maximum`; a test guards it |
+| 2026-12-15 | The exported schema is the LLM's only format guidance (D31), but `STRATEGY_SPEC.md` did not say whether it carries the rules a JSON Schema cannot express | `STRATEGY_SPEC.md` intro | Whole-spec rules and vocabulary meanings are in the schema as description text, taken from `STRATEGY_SPEC.md` §3–4; owner to review with the prompt bank (L3) |
 | 2026-12-14 | The canonical-form steps in `STRATEGY_SPEC.md` §5 are circular (ids depend on argument order, argument order on ids), and canonical JSON cannot be parsed back as a spec because it has no `name` | `STRATEGY_SPEC.md` §5, `API.md` §1.3, `DECISIONS.md` | Procedure pinned down in §5; D36 proposed; `spec_from_canonical` added for the round trip in T-S4 |
-| 2026-12-14 | One `uv run pytest` call hung for five minutes and was killed; the same tests pass in about a second on every later run, with and without `uv run` | — | Not reproduced; watch for a repeat |
+| 2026-12-14 | One `uv run pytest` call hung for five minutes and was killed; the same tests pass in about a second on every later run, with and without `uv run` | — | Explained on 2026-12-15: a later run reported 15 hours of wall-clock time for 367 passing tests, so the machine had gone to sleep mid-run. Not a defect; keep the machine awake during long runs |
 | 2026-12-14 | ruff 0.17 formats Python code blocks inside Markdown, which would rewrite the samples in `docs/API.md` | — | `*.md` excluded from ruff in `pyproject.toml` |
 
 ## Work log
@@ -250,6 +252,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-15 | M2.4 | `spec/export.py`: `json_schema`, `export_json_schema`; `schemas/strategy_spec.v1.json` committed. `cli.py`: `alpha spec validate <file>` (prints validity, hash, complexity; exit 1 with reason codes when invalid) and `alpha spec export-schema [--out]`. Tests: the committed file equals a fresh export; the schema is valid draft 2020-12 and states the documented ranges; schema and model agree on every fixture and on generated specs with one random replacement, deletion or addition. Implementation choices: pydantic's `title` and OpenAPI `discriminator` annotations are stripped from the export and description paragraphs are unwrapped, to keep the prompt short and standard. New dev dependencies: `jsonschema`, `types-jsonschema` (independent validator for T-S7). The fixture half of M2.4 was already done in M2.1 | M3.1 |
 | 2026-12-14 | M2.3 | `spec/complexity.py`: `complexity`, `numeric_slots` (the free numeric values with their schema ranges, read from the pydantic field constraints so ranges are stated once), `perturbed_values`, `perturbations`. Tests: hand counts for the ten fixtures, hand arithmetic for the perturbed values of the document's example, and a property test that every variant is valid and differs in exactly one value. Implementation choices: complexity is measured on the spec as written, not the canonical form; integer perturbation uses exact rational arithmetic (floating point turns 20 × 1.1 into just over 22, which would round to 23); non-integer results are kept to 12 significant digits; a lag may be perturbed to 0. `STRATEGY_SPEC.md` §6–7 state these details | M2.4 |
 | 2026-12-14 | M2.2 | `spec/canonical.py`: `canonical_form`, `canonical_json`, `spec_hash`, `spec_from_canonical`. Tests: a canonical string derived by hand for the document's example, 12 presentation changes that must not move the hash, 18 logic changes that must, and property tests over generated specs (`tests/helpers/spec_strategies.py`, a hypothesis generator of valid specs that later backtester tests will reuse). Implementation choices: own compact serialiser so number formatting is under control; whole-number floats below 1e15 are written as integers; `tests` added to pytest's `pythonpath` so test helpers can be imported | M2.3 |
 | 2026-12-14 | M2.1 | `spec/schema.py`: frozen pydantic models that hold every rule a JSON Schema can express (one model per indicator shape, conditions discriminated by `op`, operands by which key is present). `spec/validation.py`: `parse_and_validate`, the `Reason` codes, and the semantic stage. `spec/tree.py`: condition-tree walkers shared with later tasks. Fixtures under `tests/fixtures/specs/`, hand-written; invalid ones are named `<reason>__<what>.json`. The valid set already covers every indicator, output, input, operator and operand form, which M2.4 asked for. Implementation choices: reason-code names and granularity (owner to review the table in `STRATEGY_SPEC.md` §4); a spec that fails the semantic stage returns `spec=None`; duplicate JSON keys are rejected; no upper limit on indicator `id` length | M2.2 |
