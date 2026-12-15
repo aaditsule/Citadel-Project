@@ -9,8 +9,8 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 started; M1 not started |
-| Next task | M3.2 needs the DSR and PSR papers from the owner. Unblocked without papers: M3.7, M1.1, M5.1 |
-| Blockers | M3.2 and M3.4 need source papers (Bailey & López de Prado 2012, 2014; Bailey et al. 2014) as PDFs; M3.5 needs Hansen (2005) |
+| Next task | M3.2 (papers now in `artifacts/papers/`); then check M3.3 against the PBO paper. Also unblocked: M3.7, M1.1, M5.1 |
+| Blockers | M3.4 needs Bailey et al. (2014), "Pseudo-Mathematics and Financial Charlatanism"; M3.5 needs Hansen (2005). Neither could be downloaded on 2026-12-15 (AMS and the journal refuse automated requests); the owner supplies the PDFs. The PSR (2012), DSR (2014) and PBO (2015 revision) papers were downloaded from davidhbailey.com into `artifacts/papers/` (git-ignored) |
 | Awaiting owner | Confirm proposed decisions D11–D22 and D36 (`DECISIONS.md`); review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; Kite Connect app and API keys for the three LLM providers |
 
 ## Component gates
