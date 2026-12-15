@@ -42,6 +42,14 @@ class KiteClient:
 ```
 
 ```python
+# kite_login.py
+def login(config: KiteConfig, env: EnvSettings, *, say: Callable[[str], None]) -> KiteSession
+    # The whole browser login; stores the session. KiteLoginError on any failure.
+def load_session(artifacts_dir: Path) -> KiteSession
+    # KiteSessionExpiredError ("run `alpha data login`") if missing or damaged.
+```
+
+```python
 # store.py
 def load_bars(symbol: str, interval: Interval = "day",
               start: date | None = None, end: date | None = None,

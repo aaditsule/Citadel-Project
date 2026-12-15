@@ -6,7 +6,7 @@ Zerodha is used for **historical market data only**. The adapter must not contai
 
 ## 1. Role in the system
 
-`KiteDataSource` implements the `DataSource` interface (`API.md` §1.1). Nothing outside `alphaillusion/data/kite.py` imports the Kite client or knows Kite's formats. Switching to NSE bhavcopy or another vendor means writing a new adapter and changing `data.source`.
+`KiteDataSource` implements the `DataSource` interface (`API.md` §1.1). Nothing outside `alphaillusion/data/kite.py` and its login module `kite_login.py` imports the Kite client or knows Kite's formats. Switching to NSE bhavcopy or another vendor means writing a new adapter and changing `data.source`.
 
 The adapter is used during the one-time fetch. After `alpha data freeze`, the rest of the project reads Parquet and never calls Zerodha.
 
@@ -33,8 +33,8 @@ The login needs a human in a browser. It cannot be automated, and the token is s
 **Implementation: `alpha data login`**
 
 1. Start a temporary HTTP listener on `127.0.0.1:8765`.
-2. Print the login URL and try to open the browser.
-3. Capture `request_token` from the redirect, exchange it, and write `artifacts/.kite_session.json` with the access token and an `expires_at` of the next 06:00 IST. File mode 600; git-ignored.
+2. Open the browser at the listener's own start page, `http://127.0.0.1:8765/`, which forwards to the Kite login URL, and print that address. The login URL itself is not printed, because it contains the API key. The listener waits five minutes.
+3. Capture `request_token` from the redirect, exchange it, and write `artifacts/.kite_session.json` with the access token and an `expires_at` of the next 06:00 IST. File mode 600 on systems that have file modes; on Windows the file inherits the folder's permissions. Git-ignored. Nothing else from Kite's answer (name, user ID) is kept. The exchange is tried once, because a request token works only once.
 4. Shut the listener down.
 
 The fetcher checks `expires_at` before each batch and stops cleanly with the message "run `alpha data login`" when the token has expired or the API returns HTTP 403.

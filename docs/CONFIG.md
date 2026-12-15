@@ -80,7 +80,7 @@ The Kite access token is short-lived and is stored in `artifacts/.kite_session.j
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `kite.base_url` | `https://api.kite.trade` | API root |
+| `kite.base_url` | `https://api.kite.trade` | API root; `https` and no path |
 | `kite.redirect_port` | `8765` | Local port for the login callback |
 | `kite.requests_per_second` | `2.5` | Kept below the documented limit of 3 |
 | `kite.max_days_per_request` | `{day: 2000, minute: 60}` | Per-request span; halved automatically on an "exceeds max limit" error |

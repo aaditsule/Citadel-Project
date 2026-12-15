@@ -104,7 +104,8 @@ class DataConfig(_Model):
 
 
 class KiteConfig(_Model):
-    base_url: str = "https://api.kite.trade"
+    base_url: Annotated[str, Field(pattern=r"^https://[^/]+$")] = "https://api.kite.trade"
+    """Scheme and host only. The access token is sent here, hence ``https``."""
     redirect_port: Annotated[int, Field(gt=0, lt=65536)] = 8765
     requests_per_second: PositiveFloat = 2.5
     max_days_per_request: dict[Interval, PositiveInt] = {"day": 2000, "minute": 60}

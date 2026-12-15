@@ -120,8 +120,6 @@ class KiteClient:
         now: Callable[[], datetime] = _now,
     ) -> None:
         """``transport``, ``clock``, ``sleep`` and ``now`` exist for tests."""
-        if not config.base_url.startswith("https://"):
-            raise ValueError("kite.base_url must start with https://")
         self._config = config
         self._api_key = api_key
         self._session = session

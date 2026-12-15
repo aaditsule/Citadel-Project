@@ -11,6 +11,8 @@ from typing import Annotated, NoReturn
 
 import typer
 
+BASE_CONFIG = Path("configs/base.yaml")
+
 ConfigOption = Annotated[
     Path | None, typer.Option("--config", help="Config file; defaults to the command's own.")
 ]
@@ -52,7 +54,17 @@ def _not_implemented(task: str) -> NoReturn:
 @data_app.command("login")
 def data_login(config: ConfigOption = None) -> None:
     """Kite browser login; stores the day's access token. Owner only."""
-    _not_implemented("M1.3")
+    from alphaillusion.config import ConfigError, load_config, load_env
+    from alphaillusion.data.kite import KiteError
+    from alphaillusion.data.kite_login import login
+
+    try:
+        kite = load_config(config if config is not None else BASE_CONFIG).kite
+        session = login(kite, load_env(), say=typer.echo)
+    except (ConfigError, KiteError) as exc:
+        typer.echo(f"Login failed: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Logged in. The session ends at {session.expires_at:%Y-%m-%d %H:%M} IST.")
 
 
 @data_app.command("fetch")
