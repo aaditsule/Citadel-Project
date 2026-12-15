@@ -63,7 +63,7 @@ metrics:
   spa: { bootstrap: 5000, mean_block: 10 }
   neff: { method: participation_ratio, cluster_threshold: 0.5 }   # D12, D39
   minbtl: { target_sharpe: 1.0 }
-  bootstrap: { cluster: [instrument, era], draws: 2000 }   # D29
+  bootstrap: { cluster: [instrument, era], draws: 2000, level: 0.95 }   # D29, D42
 
 detector:
   population_top_pct: 5       # D17

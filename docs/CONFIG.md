@@ -151,6 +151,7 @@ Validation rules: no development era may include a date on or after `holdout_sta
 | `metrics.minbtl.target_sharpe` | `1.0` | Annualised |
 | `metrics.bootstrap.cluster` | `[instrument, era]` | Cluster keys for confidence intervals; the synthetic path on signal-free data (D29) |
 | `metrics.bootstrap.draws` | `2000` | Cluster-bootstrap replications for the IS–OOS gap |
+| `metrics.bootstrap.level` | `0.95` | Confidence level of every cluster-bootstrap interval, the detector's AUC intervals included; percentile method (D42) |
 
 ### `detector`
 

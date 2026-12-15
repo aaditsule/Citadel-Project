@@ -138,7 +138,10 @@ def exposure(positions: np.ndarray) -> float
 def excess_sharpe(returns: np.ndarray, positions: np.ndarray,
                   benchmark_returns: np.ndarray, periods: int = 252) -> float   # SDD 6.7
 def cluster_bootstrap(df: pd.DataFrame, statistic: Callable[[pd.DataFrame], float],
-                      cluster: Sequence[str], draws: int, seed: int) -> BootstrapResult   # D29
+                      cluster: Sequence[str], draws: int, seed: int,
+                      level: float = 0.95) -> BootstrapResult          # D29, D42
+    # BootstrapResult: estimate, low, high (percentile interval), level, draws,
+    # n_clusters, n_undefined (draws where the statistic was nan), values.
 def expected_max_sharpe(n_trials: float, sharpe_std: float) -> float
 def sqrt_2lnN(n_trials: float) -> float
 def psr(sr: float, sr_benchmark: float, n_obs: int, skew: float, kurt: float) -> float
@@ -169,7 +172,14 @@ def cluster_count(returns: np.ndarray, threshold: float = 0.5) -> int
 def correlation_eigenvalues(returns: np.ndarray) -> np.ndarray       # largest first
 def best_of_n_curve(trials: pd.DataFrame, n_grid: Sequence[int],
                     draws: int, seed: int, max_n_fraction: float = 0.1) -> pd.DataFrame
-    # N values above max_n_fraction * len(trials) are dropped (D29).
+    # N values above max_n_fraction * len(trials) are dropped (D29). trials needs
+    # is_sharpe, oos_sharpe, is_excess_sharpe, oos_excess_sharpe and eligible. One row
+    # per kept N: n, draws, n_no_winner, n_flat_oos, and <column>_median, _p05, _p95
+    # for each of the four Sharpe columns. Details in D42.
+def best_of_n_winners(trials: pd.DataFrame, n_grid: Sequence[int],
+                      draws: int, seed: int, max_n_fraction: float = 0.1) -> pd.DataFrame
+    # One row per (n, draw): the winner's row position in trials, -1 if the subset
+    # held no eligible trial. The subsets are those behind best_of_n_curve.
 ```
 
 Conventions: `psr`, `dsr` and `dsr_from_returns` take **non-annualised** Sharpe and `kurt` as raw kurtosis (normal = 3); `sharpe_std`, the standard deviation of the trials' Sharpe ratios, is non-annualised too, and `expected_max_sharpe` returns a value in the units of the `sharpe_std` it is given. `sharpe()` returns annualised. Converting between them is the caller's job (`per_period_sharpe`) and is covered by tests; code that has the return series should call `dsr_from_returns`, which refuses a Sharpe ratio in the wrong units. `n_trials` may be fractional (N_eff) and must be at least 1 (D40). Every function here returns `nan` where its statistic is undefined (too few observations, no variation) and raises `ValueError` for input that is not one-dimensional or holds a non-finite value.

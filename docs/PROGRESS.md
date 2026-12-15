@@ -9,9 +9,9 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 started; M1 not started |
-| Next task | M3.7 (best-of-N curve and cluster bootstrap), the last M3 task. Also open: check M3.3 against the PBO paper; M3.7, M1.1, M5.1 |
+| Next task | All M3 tasks are done. Open before the metrics gate: check M3.3 against the PBO paper. Then M1.1 (data layer) or M4.1 (backtester); M5.1 |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
-| Awaiting owner | Confirm proposed decision D41 (`DECISIONS.md`); fill the N_eff row of `PREREGISTRATION.md` §2 when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; Kite Connect app and API keys for the three LLM providers |
+| Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; `alpha data login` and `alpha data fetch` remain owner-only steps in M1 |
 
 ## Component gates
 
@@ -103,7 +103,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M3.4 | MinBTL | Done | 2026-12-15 | T-M8 passes: the paper's two stated figures reproduce (45 trials for five years, 7 for two years, at a target Sharpe of 1) |
 | M3.5 | SPA with stationary bootstrap | Done | 2026-12-15 | T-M9 passes. Three p-values (consistent reported). 5.7 s for 9,000 strategies and 5,000 resamples. D41 proposed |
 | M3.6 | N_eff, both methods | Done | 2026-12-15 | T-M10 passes for both methods. Corrected participation ratio is primary, raw also returned; clustering is average linkage cut at 0.5 (D39). 0.9 s and 9.9 s for 9,000 strategies over 1,500 days |
-| M3.7 | Best-of-N curve | Not started | | |
+| M3.7 | Best-of-N curve | Done | 2026-12-15 | T-M11, T-M13, T-M14 pass. Cluster bootstrap with 95% percentile interval. 1.6 s for a pool of 50,000 and 1,000 draws. D42 |
 
 ### M4 — Backtester (FR-B1…B3)
 
@@ -218,12 +218,12 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | --- | --- | --- | --- |
 | Q1 | Confirm or change proposed decisions D11–D22 | 2026-12-09 | Confirmed 2026-12-15; conditions on D11 and D13 noted in `DECISIONS.md` |
 | Q2 | Is 24 months the intended holdout length (plan says 18–24)? | 2026-12-09 | |
-| Q3 | Which Kite Connect plan is the account on, and does it include historical data? | 2026-12-09 | |
+| Q3 | Which Kite Connect plan is the account on, and does it include historical data? | 2026-12-09 | Answered 2026-12-15: paid plan, historical data included. How far back the data goes is still checked in M1 (D13) |
 | Q4 | Budget ceiling for LLM generation across pilot and scale-up | 2026-12-09 | |
 | Q5 | Does H3b's direction (LLM pool has lower N_eff than the grid) stand after the signal-free pilot? (L5) | 2026-12-12 | |
 | Q6 | Confirm or change D36: indicators with equal definitions count as one in the spec hash | 2026-12-14 | Confirmed 2026-12-15 |
 | Q7 | Confirm or change D40: expected maximum Sharpe floored at zero for N below about 1.28 | 2026-12-15 | Confirmed 2026-12-15 |
-| Q8 | Confirm or change D41: SPA reports the consistent p-value with lower and upper beside it; flat strategies are left out | 2026-12-15 | |
+| Q8 | Confirm or change D41: SPA reports the consistent p-value with lower and upper beside it; flat strategies are left out | 2026-12-15 | Confirmed 2026-12-15 |
 
 ## Discoveries and deviations
 
@@ -255,6 +255,7 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-14 | The canonical-form steps in `STRATEGY_SPEC.md` §5 are circular (ids depend on argument order, argument order on ids), and canonical JSON cannot be parsed back as a spec because it has no `name` | `STRATEGY_SPEC.md` §5, `API.md` §1.3, `DECISIONS.md` | Procedure pinned down in §5; D36 proposed; `spec_from_canonical` added for the round trip in T-S4 |
 | 2026-12-14 | One `uv run pytest` call hung for five minutes and was killed; the same tests pass in about a second on every later run, with and without `uv run` | — | Explained on 2026-12-15: a later run reported 15 hours of wall-clock time for 367 passing tests, so the machine had gone to sleep mid-run. Not a defect; keep the machine awake during long runs |
 | 2026-12-14 | ruff 0.17 formats Python code blocks inside Markdown, which would rewrite the samples in `docs/API.md` | — | `*.md` excluded from ruff in `pyproject.toml` |
+| 2026-12-15 | `API.md` named `BootstrapResult` without defining it, and no document gave the interval level or method, the output columns of the best-of-N curve, or what a subset with no eligible trial contributes | `API.md` §1.6, `SDD.md` §7, `CONFIG.md`, `DECISIONS.md` | D42; `best_of_n_winners` and `metrics.bootstrap.level` added |
 
 ## Work log
 
@@ -262,6 +263,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-15 | M3.7 | `metrics/bestofn.py`: `best_of_n_curve`, `best_of_n_winners` (the winner of every subset, which T-M11 and E3 need), `cluster_bootstrap`, `BootstrapResult`. The owner decided two open points (a winner flat out of sample counts as 0; 95% percentile interval), recorded with four implementation choices as D42; D41 confirmed. Tests: winners at exact rates on pools of three and four trials, N = 1 against the pool median within stated sampling error, monotone IS Sharpe, ineligible trials never chosen yet counting toward N, the cap on eight pool sizes, whole-cluster draws, seed and row-order independence, the interval against an exact two-cluster distribution. New config key `metrics.bootstrap.level`. New dependencies: `pandas` (D19; the interfaces of `API.md` take data frames) and `pandas-stubs` (dev, for mypy strict). Implementation choices: one random stream per draw, shared across N; separate stream tags for the curve and the bootstrap; clusters numbered in sorted key order. One test run hung with no output and was killed; the rerun passed and the cause was not found (the machine may have slept). 620 tests | Check M3.3 against the PBO paper; then M1.1 or M4.1 |
 | 2026-12-15 | M3.5 | `metrics/spa.py`: `spa_test`, `SPAResult`, `stationary_bootstrap_indices`, from Sections 2.1 and 3 of the paper the owner supplied. Tests: a brute-force reference with explicit loops agreeing on all three p-values, the variance estimator against explicit sums and against the variance of resampled means, a hand-calculated statistic, properties of the resample indices, p-values uniform over 300 null data sets at five levels within four standard errors, a planted winner rejected, the ordering of the three p-values, and the paper's central property that adding clearly poor strategies leaves the consistent p-value unchanged. One test of mine was wrong and was removed before commit: it asserted that a single noise data set gives p > 0.05, which fails for one data set in twenty by construction (that draw gave 0.03); the 5% level was added to the 300-data-set test instead. Implementation choices: columns are rescaled before any arithmetic (the test is scale-free); autocovariances at all lags come from one Fourier transform per column; 5.7 s at full size | M3.7 |
 | 2026-12-15 | M3.4 | `metrics/minbtl.py`: `min_btl` and `min_btl_upper_bound`, from Eq. (6) of the paper the owner supplied. Tests: the two figures the paper states (five years allow 45 trials and not 46; two years allow 7 and not 8, both for a target Sharpe of 1), a hand calculation, the inverse relation with the expected maximum, the bound. Owner confirmed D40. Implementation choice: `min_btl_upper_bound` is not in the original interface list; it is the second half of the same equation and costs one line | M3.5 |
 | 2026-12-15 | M3.2 | `metrics/dsr.py`: `expected_max_sharpe`, `sqrt_2lnN`, `psr`, `dsr`, `dsr_from_returns`, `per_period_sharpe`. Formulas read from the papers themselves (PSR Eq. 11; DSR Eqs. 1 and 2), page images checked because text extraction drops the mathematics. Tests: the DSR paper's numerical example with page citations, the PSR paper's example, two values of the expected maximum printed in the MinBTL paper, hand calculations, the T-M3 properties, simulation against the exact integral, the unit check. Owner confirmed D11–D22 and D36; recorded in `DECISIONS.md`. Papers obtained: three downloaded, two supplied by the owner. Implementation choices: `nan` in gives `nan` out; PSR is `nan` when the variance term under the root is not positive; PSR returns exactly 0.5 at the benchmark; the normal distribution functions come from scipy | M3.4, M3.5 |

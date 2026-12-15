@@ -46,7 +46,8 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D37 | Definitions of summary statistics | Decided 2026-12-15 | Return: mean × 252; skew and kurtosis: population moments; drawdown: compounded, positive; turnover: annualised one-way |
 | D38 | PBO details | Decided 2026-12-15 | Earliest leftover rows dropped; a flat strategy has Sharpe 0 on that half |
 | D39 | N_eff details | Decided 2026-12-15 | Bias-corrected participation ratio is primary, raw value reported; flat strategies left out; clustering is average linkage cut at correlation 0.5 |
-| D41 | SPA details | Proposed 2026-12-15 | Consistent p-value is the one reported, lower and upper beside it; flat strategies left out; a restart draws a fresh day |
+| D41 | SPA details | Proposed 2026-12-15; confirmed 2026-12-15 | Consistent p-value is the one reported, lower and upper beside it; flat strategies left out; a restart draws a fresh day |
+| D42 | Best-of-N and cluster-bootstrap details | Decided 2026-12-15 | Winner flat out of sample counts as OOS Sharpe 0; 95% percentile intervals; subsets with no eligible trial left out and counted |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -251,6 +252,22 @@ Hansen (2005) leaves a few points to the implementer, and `SDD.md` §7 says only
 5. **Counting.** The p-value is the share of resamples whose statistic is strictly greater than the observed one, as printed.
 
 **Effect on results:** points 1 and 3 could change a reported number; 2, 4 and 5 follow the paper. **Check available:** the paper has no worked example small enough to reproduce (its tables are simulation frequencies and an inflation data set), so correctness rests on a brute-force reference written from the paper, hand calculations and the null and planted-winner simulations of T-M9.
+
+D41 was confirmed by the owner on 2026-12-15, as proposed.
+
+## Decided 2026-12-15 — best-of-N and cluster bootstrap
+
+### D42 — Best-of-N and cluster-bootstrap details
+`SDD.md` §7 and D29 leave these points open. Points 1 and 2 were put to the owner and decided on 2026-12-15; points 3 to 6 are implementation choices recorded here because they are visible in output.
+
+1. **Winner that never trades out of sample.** Its OOS Sharpe and OOS excess Sharpe are undefined. It enters the median and band as 0, the same rule as D38, and the number of such winners is reported beside each point of the curve (`n_flat_oos`). **Why:** a winner that sits flat earned nothing; leaving it out would drop inactive winners from the comparison. **Alternative rejected:** leave it out and report the count.
+2. **Confidence level and method of the cluster bootstrap.** 95% percentile interval: from the 2.5th to the 97.5th percentile of the statistic over the draws. The level is the config key `metrics.bootstrap.level` and applies to every cluster-bootstrap interval, the detector's AUC intervals included. **Alternatives rejected:** 90%; bias-corrected (BCa), whose correction is unstable with only a handful of clusters.
+3. **Subset with no eligible trial.** It has no winner; it is left out of the percentiles and counted (`n_no_winner`). Ineligible trials still take a place in the subset (D21), and the cap of D29 counts the whole pool, eligible or not.
+4. **Ties.** Among eligible trials with equal IS Sharpe the earlier row of the trial log wins.
+5. **Nested subsets.** Draw *b* uses one random ordering of the pool and takes its first N entries for every N. Each subset is still a uniform random subset of its size, so each point of the curve has the same distribution as with independent subsets; the points share randomness across N, which makes the curve smooth and a draw's winning IS Sharpe non-decreasing in N.
+6. **Percentiles and undefined draws.** Percentiles interpolate linearly between order statistics. A bootstrap draw on which the statistic is undefined is left out of the interval and counted. Fewer than two clusters is an error, in line with D29's rule that index-level results carry no interval.
+
+**To carry into `PREREGISTRATION.md` §2 by the owner:** the 95% level beside "Interval method", and the rule of point 1.
 
 ## Decisions to make later
 

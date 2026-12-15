@@ -262,6 +262,8 @@ class MinBTLConfig(_Model):
 class ClusterBootstrapConfig(_Model):
     cluster: list[str] = ["instrument", "era"]
     draws: PositiveInt = 2000
+    level: Annotated[float, Field(gt=0, lt=1)] = 0.95
+    """Confidence level of every cluster-bootstrap percentile interval (D42)."""
 
 
 class MetricsConfig(_Model):

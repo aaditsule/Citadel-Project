@@ -1,5 +1,11 @@
 """Sharpe, DSR, PBO, MinBTL, SPA, N_eff and best-of-N. Pure functions (docs/SDD.md section 7)."""
 
+from alphaillusion.metrics.bestofn import (
+    BootstrapResult,
+    best_of_n_curve,
+    best_of_n_winners,
+    cluster_bootstrap,
+)
 from alphaillusion.metrics.dsr import (
     EULER_GAMMA,
     dsr,
@@ -35,11 +41,15 @@ from alphaillusion.metrics.spa import SPAResult, spa_test, stationary_bootstrap_
 __all__ = [
     "EULER_GAMMA",
     "TRADING_DAYS",
+    "BootstrapResult",
     "NeffResult",
     "PBOResult",
     "SPAResult",
     "annualised_return",
     "annualised_volatility",
+    "best_of_n_curve",
+    "best_of_n_winners",
+    "cluster_bootstrap",
     "cluster_count",
     "correlation_eigenvalues",
     "dsr",
