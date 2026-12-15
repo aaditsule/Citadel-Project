@@ -99,7 +99,7 @@ Real market data never enters the repo.
 | T-M1 | Sharpe matches a hand calculation; annualisation factor applied once |
 | T-M2 | **DSR worked example:** reproduce the numerical example in Bailey & López de Prado (2014). The agent must take the inputs and expected output from the paper itself and cite the page in the test; do not use values from memory or from this document |
 | T-M3 | PSR equals 0.5 when SR equals the benchmark; increases with T; decreases with negative skew |
-| T-M4 | Expected maximum Sharpe matches a Monte Carlo estimate from simulated normal Sharpes for N in {10, 100, 1,000, 10,000} within sampling error, and stays below √(2·ln N) |
+| T-M4 | Expected maximum Sharpe matches a Monte Carlo estimate from simulated normal Sharpes for N in {10, 100, 1,000, 10,000} within sampling error plus the formula's own approximation error (it is a large-N approximation: 2.3% above the exact value at N = 10, shrinking as N grows; the test checks this against the exact integral), and stays below √(2·ln N) |
 | T-M5 | **PBO on noise:** for i.i.d. zero-mean strategies PBO is near 0.5 |
 | T-M6 | **PBO with a true winner:** when one strategy has a real positive mean, PBO is near 0 |
 | T-M7 | PBO reproduces a small case computed by a brute-force reference implementation |

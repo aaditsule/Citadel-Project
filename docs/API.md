@@ -144,6 +144,11 @@ def sqrt_2lnN(n_trials: float) -> float
 def psr(sr: float, sr_benchmark: float, n_obs: int, skew: float, kurt: float) -> float
 def dsr(sr: float, n_trials: float, sharpe_std: float,
         n_obs: int, skew: float, kurt: float) -> float
+def dsr_from_returns(returns: np.ndarray, *, sr: float, n_trials: float,
+                     sharpe_std: float) -> float
+    # DSR from a return series, with a unit check: raises ValueError unless sr is the
+    # per-period Sharpe of returns (catches an annualised value).
+def per_period_sharpe(sharpe_annualised: float, periods: int = 252) -> float
 def pbo_cscv(returns: np.ndarray, blocks: int = 16) -> PBOResult     # returns: T x N matrix
     # PBOResult: pbo, logits, is_best, n_strategies, n_blocks, block_length, rows_dropped,
     # n_combinations. Details in D38.
@@ -161,7 +166,7 @@ def best_of_n_curve(trials: pd.DataFrame, n_grid: Sequence[int],
     # N values above max_n_fraction * len(trials) are dropped (D29).
 ```
 
-Conventions: `psr` and `dsr` take **non-annualised** Sharpe and `kurt` as raw kurtosis (normal = 3). `sharpe()` returns annualised. Converting between them is the caller's job and is covered by tests. Every function here returns `nan` where its statistic is undefined (too few observations, no variation) and raises `ValueError` for input that is not one-dimensional or holds a non-finite value.
+Conventions: `psr`, `dsr` and `dsr_from_returns` take **non-annualised** Sharpe and `kurt` as raw kurtosis (normal = 3); `sharpe_std`, the standard deviation of the trials' Sharpe ratios, is non-annualised too, and `expected_max_sharpe` returns a value in the units of the `sharpe_std` it is given. `sharpe()` returns annualised. Converting between them is the caller's job (`per_period_sharpe`) and is covered by tests; code that has the return series should call `dsr_from_returns`, which refuses a Sharpe ratio in the wrong units. `n_trials` may be fractional (N_eff) and must be at least 1 (D40). Every function here returns `nan` where its statistic is undefined (too few observations, no variation) and raises `ValueError` for input that is not one-dimensional or holds a non-finite value.
 
 ### 1.7 Runner (`alphaillusion.runner`)
 

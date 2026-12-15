@@ -9,9 +9,9 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 started; M1 not started |
-| Next task | M3.2 (papers now in `artifacts/papers/`); then check M3.3 against the PBO paper. Also unblocked: M3.7, M1.1, M5.1 |
-| Blockers | M3.4 needs Bailey et al. (2014), "Pseudo-Mathematics and Financial Charlatanism"; M3.5 needs Hansen (2005). Neither could be downloaded on 2026-12-15 (AMS and the journal refuse automated requests); the owner supplies the PDFs. The PSR (2012), DSR (2014) and PBO (2015 revision) papers were downloaded from davidhbailey.com into `artifacts/papers/` (git-ignored) |
-| Awaiting owner | Confirm proposed decisions D11–D22 and D36 (`DECISIONS.md`); review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; Kite Connect app and API keys for the three LLM providers |
+| Next task | M3.4 (MinBTL) and M3.5 (SPA): both papers are now in `artifacts/papers/`. Also open: check M3.3 against the PBO paper; M3.7, M1.1, M5.1 |
+| Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
+| Awaiting owner | Confirm proposed decision D40 (`DECISIONS.md`); fill the N_eff row of `PREREGISTRATION.md` §2 when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; Kite Connect app and API keys for the three LLM providers |
 
 ## Component gates
 
@@ -98,7 +98,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Task | Summary | Status | Date | Notes |
 | --- | --- | --- | --- | --- |
 | M3.1 | Sharpe, moments, drawdown, turnover | Done | 2026-12-15 | T-M1 passes; every expected value is a hand calculation. D37 |
-| M3.2 | Expected maximum Sharpe, bound, PSR, DSR | Not started | | |
+| M3.2 | Expected maximum Sharpe, bound, PSR, DSR | Done | 2026-12-15 | T-M2, T-M3, T-M4, T-M12 pass. The DSR paper's worked example reproduces (0.1132, 0.9004, and both 0.9505 variants), as does the PSR paper's (0.982, 0.913, 0.953). D40 proposed |
 | M3.3 | PBO by CSCV, vectorised | Done | 2026-12-15 | T-M5, T-M6, T-M7 pass. 8.4 s for 9,000 strategies at S = 16. D38. To check against the paper when the owner supplies it |
 | M3.4 | MinBTL | Not started | | |
 | M3.5 | SPA with stationary bootstrap | Not started | | |
@@ -216,12 +216,13 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 
 | # | Question | Raised | Answer |
 | --- | --- | --- | --- |
-| Q1 | Confirm or change proposed decisions D11–D22 | 2026-12-09 | |
+| Q1 | Confirm or change proposed decisions D11–D22 | 2026-12-09 | Confirmed 2026-12-15; conditions on D11 and D13 noted in `DECISIONS.md` |
 | Q2 | Is 24 months the intended holdout length (plan says 18–24)? | 2026-12-09 | |
 | Q3 | Which Kite Connect plan is the account on, and does it include historical data? | 2026-12-09 | |
 | Q4 | Budget ceiling for LLM generation across pilot and scale-up | 2026-12-09 | |
 | Q5 | Does H3b's direction (LLM pool has lower N_eff than the grid) stand after the signal-free pilot? (L5) | 2026-12-12 | |
-| Q6 | Confirm or change D36: indicators with equal definitions count as one in the spec hash | 2026-12-14 | |
+| Q6 | Confirm or change D36: indicators with equal definitions count as one in the spec hash | 2026-12-14 | Confirmed 2026-12-15 |
+| Q7 | Confirm or change D40: expected maximum Sharpe floored at zero for N below about 1.28 | 2026-12-15 | |
 
 ## Discoveries and deviations
 
@@ -240,6 +241,10 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-14 | `CONFIG.md` did not state how `extends` merges or which keys an experiment file may have | `CONFIG.md` §2 | Merge rules written down; experiment files carry only `extends`, `experiment`, `seed`, `pools` until M6 adds more |
 | 2026-12-14 | `SDD.md` §2 placed seeds under `runner/`, but the synthetic-data and generator components also need seeds and IDs and must not import the runner | `SDD.md` §2, `API.md` §1.11 | `seeds.py`, `ids.py`, `log.py` are top-level modules of the package |
 | 2026-12-14 | `STRATEGY_SPEC.md` did not say how depth is counted, whether unknown fields are errors, how `14.0` and `null` are treated, where `output` sits, or what the full reason-code list is | `STRATEGY_SPEC.md` §3–4, `DECISIONS.md` | Owner decided D33–D35; `output` placement and the 23 reason codes written into `STRATEGY_SPEC.md` |
+| 2026-12-15 | T-M4 asked for the expected-maximum formula to match a simulation "within sampling error", but the formula is a large-N approximation and is 2.3% above the exact value at N = 10; a tight simulation shows the gap | `TESTING.md` T-M4 | Wording corrected; the test compares the simulation with the exact integral within sampling error, and the formula with both within its measured approximation error |
+| 2026-12-15 | The formula also turns negative for N below about 1.28, which matters only because N_eff can be fractional | `DECISIONS.md`, `SDD.md` §7, `API.md` §1.6 | D40 proposed: floor at zero |
+| 2026-12-15 | T-M12 refers to "the wrapper" for DSR, which no document defined | `API.md` §1.6 | `dsr_from_returns` added: it takes the return series and the caller's per-period Sharpe and refuses a value that does not match the series |
+| 2026-12-15 | The PSR paper's example prints its inputs to three decimals; on those inputs the third value is 0.9535 against the printed 0.953 | — | That test allows one unit of the last printed digit; the DSR example reproduces to all four printed decimals |
 | 2026-12-15 | The participation ratio of D12, computed from sample correlations, is biased low when strategies outnumber days: 1,285 for 9,000 independent simulated strategies over 1,500 days. D12 also did not say which clustering to use or what to do with a flat strategy | `SDD.md` §7, `API.md` §1.6, `CONFIG.md`, `DECISIONS.md` | Owner decided D39: corrected value is primary, raw reported beside it. `PREREGISTRATION.md` still has a blank for the primary N_eff method; the owner fills it |
 | 2026-12-15 | PBO was implemented from the procedure in `SDD.md` §7 without the Bailey et al. (2017) paper to hand. No expected value in the tests comes from the paper: they use hand calculation, a brute-force reference and statistical properties | `SDD.md` §7 | When the owner supplies the PDF, check the rank and logit conventions against it and add a worked example from it if it has one |
 | 2026-12-15 | The trial log names `return_ann`, `skew`, `kurt`, `max_dd` and `turnover` but no document defined them | `SDD.md` §6.8 (new), `API.md` §1.6, `DECISIONS.md` | Owner decided D37 |
@@ -255,6 +260,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-15 | M3.2 | `metrics/dsr.py`: `expected_max_sharpe`, `sqrt_2lnN`, `psr`, `dsr`, `dsr_from_returns`, `per_period_sharpe`. Formulas read from the papers themselves (PSR Eq. 11; DSR Eqs. 1 and 2), page images checked because text extraction drops the mathematics. Tests: the DSR paper's numerical example with page citations, the PSR paper's example, two values of the expected maximum printed in the MinBTL paper, hand calculations, the T-M3 properties, simulation against the exact integral, the unit check. Owner confirmed D11–D22 and D36; recorded in `DECISIONS.md`. Papers obtained: three downloaded, two supplied by the owner. Implementation choices: `nan` in gives `nan` out; PSR is `nan` when the variance term under the root is not positive; PSR returns exactly 0.5 at the benchmark; the normal distribution functions come from scipy | M3.4, M3.5 |
 | 2026-12-15 | M3.6 | `metrics/neff.py`: `n_eff`, `participation_ratio` (`NeffResult` with corrected and raw values), `cluster_count`, `correlation_eigenvalues` (for the spectrum the REST service shows). Tests: T-M10 for both methods, two- and three-column cases worked by hand, the raw value against the eigenvalue formula of D12, average linkage told apart from single and complete linkage on a hand-built case, the bias and its repair at 2,000 strategies over 250 days, flat columns, invariances, bad input. New config key `metrics.neff.cluster_threshold`. New dependencies: `scipy` (hierarchical clustering; writing average linkage by hand would be slower and one more thing to verify; M3.2 will also need its normal distribution) and `scipy-stubs` (dev, so mypy stays strict). Implementation choices: the sum of squared correlations comes from the smaller of the N×N and T×T product matrices, so 9,000 strategies need no 9,000 × 9,000 matrix; pairwise distances for clustering are built in slabs straight into the condensed form (about 325 MB at 9,000 strategies, plus the working copy inside scipy); N_eff is `nan` when no strategy varies | M3.7, M1.1 or M5.1; M3.2 once the papers arrive |
 | 2026-12-15 | M3.3 | `metrics/pbo.py`: `pbo_cscv`, `PBOResult`, `n_cscv_combinations`. Tests: two cases worked by hand, agreement with a brute-force reference (explicit loops, no shared code) on fixed and random shapes including flat and tied strategies, PBO near 0.5 on noise averaged over 40 matrices, PBO of 0 with a planted winner, invariance to scale, column order and chunk size. Implementation choices: per-block sufficient statistics and matrix products instead of indexing rows (first version took about 105 s for 9,000 strategies, final 8.4 s); whether a strategy is constant on a half is decided exactly from per-block flags and integer codes, not from a computed variance; columns are centred before the sum-of-squares arithmetic; work is chunked to bound memory | M3.6 |
 | 2026-12-15 | M3.1 | `metrics/sharpe.py`: `sharpe`, `annualised_return`, `annualised_volatility`, `skewness`, `kurtosis`, `max_drawdown`, `turnover`, `exposure`, `excess_sharpe`. Pure functions; each docstring states source and units. Tests are hand calculations written out beside each assertion, plus a property test. Implementation choices: undefined statistics are `nan`; a series is tested for being constant on the data itself, because the computed standard deviation of a constant series can be a tiny non-zero number and would give an enormous Sharpe; moments are computed on deviations scaled by their largest value so tiny inputs do not underflow (the property test found a division by zero there); no risk-free parameter, since D22 sets it to zero and a caller can subtract a rate first. `exposure` and `excess_sharpe` are implemented here because `API.md` places them in `metrics`; their golden test T-B15 stays with M4.5 | M3.3 |

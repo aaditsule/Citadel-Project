@@ -18,18 +18,18 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D8 | Guardrail intervention | Decided | Included |
 | D9 | OOS failure label | Decided 2026-12-09 | Both; primary OOS Sharpe ≤ 0, robustness OOS < 50% of IS |
 | D10 | LLM sampling design | Decided 2026-12-09 | Pilot at 500 strategies per cell, then scale |
-| D11 | Index return series | Proposed | Spot index returns with futures costs; continuous futures as robustness |
-| D12 | N_eff estimator | Proposed | Eigenvalue participation ratio primary; clustering as robustness |
-| D13 | Era and holdout dates | Proposed | Three development eras + one holdout era (24 months) |
-| D14 | Execution model | Proposed | Signal at close *t*, fill at open *t+1*; stocks long/flat, index long/short |
-| D15 | Generation decoupled from data | Proposed | LLM never sees prices; one pool is backtested on real and signal-free data |
-| D16 | No repair of invalid LLM output | Proposed | Invalid specs are logged and counted, never retried with feedback |
-| D17 | Detector population and model | Proposed | Top 5% by IS Sharpe per group; L2 logistic regression |
-| D18 | Signal-free construction | Proposed | Demeaned day-shuffle of real bars primary; Gaussian as second |
-| D19 | Tech stack | Proposed | Python + FastAPI + Parquet/DuckDB; React + TypeScript + Vite |
-| D20 | Dashboard write access | Proposed | Dashboard may start development runs; LLM generation and holdout are CLI-only |
-| D21 | Minimum trade count for winners | Proposed | ≥ 10 IS trades to be eligible as "best of N" |
-| D22 | Risk-free rate | Proposed | 0 in Sharpe calculations |
+| D11 | Index return series | Confirmed 2026-12-15 | Spot index returns with futures costs; continuous futures as robustness |
+| D12 | N_eff estimator | Confirmed 2026-12-15 | Eigenvalue participation ratio primary; clustering as robustness |
+| D13 | Era and holdout dates | Confirmed 2026-12-15 | Three development eras + one holdout era (24 months) |
+| D14 | Execution model | Confirmed 2026-12-15 | Signal at close *t*, fill at open *t+1*; stocks long/flat, index long/short |
+| D15 | Generation decoupled from data | Confirmed 2026-12-15 | LLM never sees prices; one pool is backtested on real and signal-free data |
+| D16 | No repair of invalid LLM output | Confirmed 2026-12-15 | Invalid specs are logged and counted, never retried with feedback |
+| D17 | Detector population and model | Confirmed 2026-12-15 | Top 5% by IS Sharpe per group; L2 logistic regression |
+| D18 | Signal-free construction | Confirmed 2026-12-15 | Demeaned day-shuffle of real bars primary; Gaussian as second |
+| D19 | Tech stack | Confirmed 2026-12-15 | Python + FastAPI + Parquet/DuckDB; React + TypeScript + Vite |
+| D20 | Dashboard write access | Confirmed 2026-12-15 | Dashboard may start development runs; LLM generation and holdout are CLI-only |
+| D21 | Minimum trade count for winners | Confirmed 2026-12-15 | ≥ 10 IS trades to be eligible as "best of N" |
+| D22 | Risk-free rate | Confirmed 2026-12-15 | 0 in Sharpe calculations |
 | D23 | Grid size | Decided 2026-12-12 | Denser grid with risk overlays: 13,962 strategies; pool is a random draw of 9,000 |
 | D24 | Failure label (supersedes D9) | Decided 2026-12-12 | Primary: OOS excess Sharpe ≤ 0 against exposure-matched buy-and-hold; D9's two labels become robustness |
 | D25 | RQ2 and H3 wording | Decided 2026-12-12 | Directional: inflation tracks N_eff (H3a); LLM pool has lower N_eff than grid (H3b) |
@@ -46,7 +46,8 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D37 | Definitions of summary statistics | Decided 2026-12-15 | Return: mean × 252; skew and kurtosis: population moments; drawdown: compounded, positive; turnover: annualised one-way |
 | D38 | PBO details | Decided 2026-12-15 | Earliest leftover rows dropped; a flat strategy has Sharpe 0 on that half |
 | D39 | N_eff details | Decided 2026-12-15 | Bias-corrected participation ratio is primary, raw value reported; flat strategies left out; clustering is average linkage cut at correlation 0.5 |
-| D36 | Indicator identity in the spec hash | Proposed 2026-12-14 | Indicators with equal definitions are one indicator; `atr` input ignored |
+| D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
+| D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
 ## Decided
 
@@ -215,12 +216,27 @@ Fixed in the same task as implementation details, stated here because they touch
 `STRATEGY_SPEC.md` §5 renames indicator ids in order of first use and sorts `and`/`or` arguments by their canonical string. Each step depends on the other, so the procedure as written does not give one answer. **Proposal:** identify an indicator by its definition (type, input, params, output) and not by its id. Arguments are sorted with refs written as definitions; ids are assigned afterwards. Two consequences follow: a spec that declares the same indicator twice under two ids hashes the same as one that declares it once, and an `atr` hashes the same whatever `input` it carries, because `atr` ignores it.
 **Why:** `spec_hash` is meant to identify a strategy's logic, and both cases are the same logic. It is also the only reading found under which the hash is invariant to id renaming and argument order in every case (T-S2). **Effect on results:** the duplicate rate (D26) counts such pairs as duplicates. **Alternative:** treat each id as its own indicator; the hash then depends on argument order in rare cases with repeated definitions. **Cost of being wrong:** low until the first LLM pool is hashed; after that, a change means re-hashing the pool.
 
+## Decided 2026-12-15 — N_eff
+
 ### D39 — N_eff details
 Settled with the owner at the start of M3.6. Refines D12, which stays as written.
 
 1. **Finite-sample correction.** D12's participation ratio equals `N² / (N + Σ_{i≠j} r_ij²)`. From sample correlations it is biased low: independent series have `E[r²] = 1/(T − 1)`, so the value is near `N / (1 + (N − 1)/(T − 1))`, about 1,290 for 9,000 independent strategies over 1,500 days. The primary N_eff replaces each off-diagonal `r²` by its adjusted value `1 − (1 − r²)(T − 1)/(T − 2)` (adjusted R-squared), which averages zero for independent series and is 1 for identical ones. Individual adjusted values may be negative; only their total is floored at zero, so N_eff never exceeds N. The uncorrected value is computed and reported beside it. **Why:** H3a evaluates the expected-maximum formula at N_eff; without the correction N_eff would mostly measure the ratio of days to strategies. **Limits:** the adjustment is exact in expectation only at zero correlation and approximate elsewhere; the floor at zero leaves a small downward bias when N is far above T. **Alternatives rejected:** raw value as primary; raw value only.
 2. **Flat strategies.** A strategy whose return never changes in the window has no defined correlation. It is left out of both estimators and the number left out is reported. **Alternatives rejected:** counting each as one independent trial; refusing such inputs.
 3. **Clustering method.** Average-linkage hierarchical clustering on the distance `1 − r`; clusters merge while their average correlation is at least `metrics.neff.cluster_threshold`, default 0.5; N_eff is the number of clusters. It is deterministic. Unlike the participation ratio it uses the sign of the correlation, so a strategy and its mirror image count as two. **Alternatives rejected:** a threshold of 0.8; the ONC algorithm of López de Prado and Lewis that D12 mentions, which needs random initialisation and the source paper.
+
+## Confirmed 2026-12-15
+
+The owner confirmed D11 to D22 and D36 as proposed, after reading a one-line recommendation for each. They are binding from this date. Two carry conditions that were stated with the recommendation and stay open:
+
+- **D11** rests on the roll-date jumps in Kite's continuous futures series, which M1 measures. If the jumps turn out to be negligible the decision is revisited.
+- **D13** fixes the structure (three development eras and one holdout era). Its dates assume that Kite serves daily data from 2010 and that the data freeze is the end of November 2026; both are checked in M1, and the holdout length is still open question Q2 in `PROGRESS.md`.
+
+## Proposed 2026-12-15 — confirm or change
+
+### D40 — Expected maximum Sharpe at very small N
+The expected-maximum formula of Bailey and López de Prado (2014), Eq. (1), is an approximation for large N. It is used here with N_eff, which need not be an integer and could in principle be close to 1. **Proposal:** accept any N of at least 1, fractional values included; return exactly zero for N = 1 (one trial's expected Sharpe under the null); floor the result at zero, because the formula turns negative below N of about 1.28 (−0.32 at N = 1.1) while the expected maximum of zero-mean trials cannot be negative. N below 1 is an error.
+**Why:** without the floor, a pool whose N_eff is just above 1 would get a negative rejection threshold and a DSR above its PSR against zero. **Effect on results:** none unless a pool's N_eff is below about 1.28, which would mean the pool is in effect one strategy. **Alternative:** refuse N below 2. **Known accuracy:** against the exact expected maximum the formula is 2.3% high at N = 10, 0.9% at 100, 0.4% at 1,000 and 0.2% at 10,000; this is the paper's formula and is used as published.
 
 ## Decisions to make later
 

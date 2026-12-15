@@ -1,5 +1,14 @@
 """Sharpe, DSR, PBO, MinBTL, SPA, N_eff and best-of-N. Pure functions (docs/SDD.md section 7)."""
 
+from alphaillusion.metrics.dsr import (
+    EULER_GAMMA,
+    dsr,
+    dsr_from_returns,
+    expected_max_sharpe,
+    per_period_sharpe,
+    psr,
+    sqrt_2lnN,
+)
 from alphaillusion.metrics.neff import (
     NeffResult,
     cluster_count,
@@ -22,6 +31,7 @@ from alphaillusion.metrics.sharpe import (
 )
 
 __all__ = [
+    "EULER_GAMMA",
     "TRADING_DAYS",
     "NeffResult",
     "PBOResult",
@@ -29,7 +39,10 @@ __all__ = [
     "annualised_volatility",
     "cluster_count",
     "correlation_eigenvalues",
+    "dsr",
+    "dsr_from_returns",
     "excess_sharpe",
+    "expected_max_sharpe",
     "exposure",
     "kurtosis",
     "max_drawdown",
@@ -37,7 +50,10 @@ __all__ = [
     "n_eff",
     "participation_ratio",
     "pbo_cscv",
+    "per_period_sharpe",
+    "psr",
     "sharpe",
     "skewness",
+    "sqrt_2lnN",
     "turnover",
 ]
