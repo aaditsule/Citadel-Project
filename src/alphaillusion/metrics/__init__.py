@@ -9,6 +9,7 @@ from alphaillusion.metrics.dsr import (
     psr,
     sqrt_2lnN,
 )
+from alphaillusion.metrics.minbtl import min_btl, min_btl_upper_bound
 from alphaillusion.metrics.neff import (
     NeffResult,
     cluster_count,
@@ -46,6 +47,8 @@ __all__ = [
     "exposure",
     "kurtosis",
     "max_drawdown",
+    "min_btl",
+    "min_btl_upper_bound",
     "n_cscv_combinations",
     "n_eff",
     "participation_ratio",

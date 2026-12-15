@@ -46,7 +46,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D37 | Definitions of summary statistics | Decided 2026-12-15 | Return: mean × 252; skew and kurtosis: population moments; drawdown: compounded, positive; turnover: annualised one-way |
 | D38 | PBO details | Decided 2026-12-15 | Earliest leftover rows dropped; a flat strategy has Sharpe 0 on that half |
 | D39 | N_eff details | Decided 2026-12-15 | Bias-corrected participation ratio is primary, raw value reported; flat strategies left out; clustering is average linkage cut at correlation 0.5 |
-| D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
+| D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
 ## Decided
@@ -237,6 +237,8 @@ The owner confirmed D11 to D22 and D36 as proposed, after reading a one-line rec
 ### D40 — Expected maximum Sharpe at very small N
 The expected-maximum formula of Bailey and López de Prado (2014), Eq. (1), is an approximation for large N. It is used here with N_eff, which need not be an integer and could in principle be close to 1. **Proposal:** accept any N of at least 1, fractional values included; return exactly zero for N = 1 (one trial's expected Sharpe under the null); floor the result at zero, because the formula turns negative below N of about 1.28 (−0.32 at N = 1.1) while the expected maximum of zero-mean trials cannot be negative. N below 1 is an error.
 **Why:** without the floor, a pool whose N_eff is just above 1 would get a negative rejection threshold and a DSR above its PSR against zero. **Effect on results:** none unless a pool's N_eff is below about 1.28, which would mean the pool is in effect one strategy. **Alternative:** refuse N below 2. **Known accuracy:** against the exact expected maximum the formula is 2.3% high at N = 10, 0.9% at 100, 0.4% at 1,000 and 0.2% at 10,000; this is the paper's formula and is used as published.
+
+D40 was confirmed by the owner on 2026-12-15, as proposed. It also governs MinBTL: one trial, or an effective number of trials below about 1.28, gives a minimum length of zero.
 
 ## Decisions to make later
 

@@ -9,9 +9,9 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 started; M1 not started |
-| Next task | M3.4 (MinBTL) and M3.5 (SPA): both papers are now in `artifacts/papers/`. Also open: check M3.3 against the PBO paper; M3.7, M1.1, M5.1 |
+| Next task | M3.5 (SPA): the paper is in `artifacts/papers/`. Also open: check M3.3 against the PBO paper; M3.7, M1.1, M5.1 |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
-| Awaiting owner | Confirm proposed decision D40 (`DECISIONS.md`); fill the N_eff row of `PREREGISTRATION.md` §2 when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; Kite Connect app and API keys for the three LLM providers |
+| Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; Kite Connect app and API keys for the three LLM providers |
 
 ## Component gates
 
@@ -100,7 +100,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M3.1 | Sharpe, moments, drawdown, turnover | Done | 2026-12-15 | T-M1 passes; every expected value is a hand calculation. D37 |
 | M3.2 | Expected maximum Sharpe, bound, PSR, DSR | Done | 2026-12-15 | T-M2, T-M3, T-M4, T-M12 pass. The DSR paper's worked example reproduces (0.1132, 0.9004, and both 0.9505 variants), as does the PSR paper's (0.982, 0.913, 0.953). D40 proposed |
 | M3.3 | PBO by CSCV, vectorised | Done | 2026-12-15 | T-M5, T-M6, T-M7 pass. 8.4 s for 9,000 strategies at S = 16. D38. To check against the paper when the owner supplies it |
-| M3.4 | MinBTL | Not started | | |
+| M3.4 | MinBTL | Done | 2026-12-15 | T-M8 passes: the paper's two stated figures reproduce (45 trials for five years, 7 for two years, at a target Sharpe of 1) |
 | M3.5 | SPA with stationary bootstrap | Not started | | |
 | M3.6 | N_eff, both methods | Done | 2026-12-15 | T-M10 passes for both methods. Corrected participation ratio is primary, raw also returned; clustering is average linkage cut at 0.5 (D39). 0.9 s and 9.9 s for 9,000 strategies over 1,500 days |
 | M3.7 | Best-of-N curve | Not started | | |
@@ -222,7 +222,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Q4 | Budget ceiling for LLM generation across pilot and scale-up | 2026-12-09 | |
 | Q5 | Does H3b's direction (LLM pool has lower N_eff than the grid) stand after the signal-free pilot? (L5) | 2026-12-12 | |
 | Q6 | Confirm or change D36: indicators with equal definitions count as one in the spec hash | 2026-12-14 | Confirmed 2026-12-15 |
-| Q7 | Confirm or change D40: expected maximum Sharpe floored at zero for N below about 1.28 | 2026-12-15 | |
+| Q7 | Confirm or change D40: expected maximum Sharpe floored at zero for N below about 1.28 | 2026-12-15 | Confirmed 2026-12-15 |
 
 ## Discoveries and deviations
 
@@ -260,6 +260,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-15 | M3.4 | `metrics/minbtl.py`: `min_btl` and `min_btl_upper_bound`, from Eq. (6) of the paper the owner supplied. Tests: the two figures the paper states (five years allow 45 trials and not 46; two years allow 7 and not 8, both for a target Sharpe of 1), a hand calculation, the inverse relation with the expected maximum, the bound. Owner confirmed D40. Implementation choice: `min_btl_upper_bound` is not in the original interface list; it is the second half of the same equation and costs one line | M3.5 |
 | 2026-12-15 | M3.2 | `metrics/dsr.py`: `expected_max_sharpe`, `sqrt_2lnN`, `psr`, `dsr`, `dsr_from_returns`, `per_period_sharpe`. Formulas read from the papers themselves (PSR Eq. 11; DSR Eqs. 1 and 2), page images checked because text extraction drops the mathematics. Tests: the DSR paper's numerical example with page citations, the PSR paper's example, two values of the expected maximum printed in the MinBTL paper, hand calculations, the T-M3 properties, simulation against the exact integral, the unit check. Owner confirmed D11–D22 and D36; recorded in `DECISIONS.md`. Papers obtained: three downloaded, two supplied by the owner. Implementation choices: `nan` in gives `nan` out; PSR is `nan` when the variance term under the root is not positive; PSR returns exactly 0.5 at the benchmark; the normal distribution functions come from scipy | M3.4, M3.5 |
 | 2026-12-15 | M3.6 | `metrics/neff.py`: `n_eff`, `participation_ratio` (`NeffResult` with corrected and raw values), `cluster_count`, `correlation_eigenvalues` (for the spectrum the REST service shows). Tests: T-M10 for both methods, two- and three-column cases worked by hand, the raw value against the eigenvalue formula of D12, average linkage told apart from single and complete linkage on a hand-built case, the bias and its repair at 2,000 strategies over 250 days, flat columns, invariances, bad input. New config key `metrics.neff.cluster_threshold`. New dependencies: `scipy` (hierarchical clustering; writing average linkage by hand would be slower and one more thing to verify; M3.2 will also need its normal distribution) and `scipy-stubs` (dev, so mypy stays strict). Implementation choices: the sum of squared correlations comes from the smaller of the N×N and T×T product matrices, so 9,000 strategies need no 9,000 × 9,000 matrix; pairwise distances for clustering are built in slabs straight into the condensed form (about 325 MB at 9,000 strategies, plus the working copy inside scipy); N_eff is `nan` when no strategy varies | M3.7, M1.1 or M5.1; M3.2 once the papers arrive |
 | 2026-12-15 | M3.3 | `metrics/pbo.py`: `pbo_cscv`, `PBOResult`, `n_cscv_combinations`. Tests: two cases worked by hand, agreement with a brute-force reference (explicit loops, no shared code) on fixed and random shapes including flat and tied strategies, PBO near 0.5 on noise averaged over 40 matrices, PBO of 0 with a planted winner, invariance to scale, column order and chunk size. Implementation choices: per-block sufficient statistics and matrix products instead of indexing rows (first version took about 105 s for 9,000 strategies, final 8.4 s); whether a strategy is constant on a half is decided exactly from per-block flags and integer codes, not from a computed variance; columns are centred before the sum-of-squares arithmetic; work is chunked to bound memory | M3.6 |

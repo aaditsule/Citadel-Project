@@ -152,7 +152,8 @@ def per_period_sharpe(sharpe_annualised: float, periods: int = 252) -> float
 def pbo_cscv(returns: np.ndarray, blocks: int = 16) -> PBOResult     # returns: T x N matrix
     # PBOResult: pbo, logits, is_best, n_strategies, n_blocks, block_length, rows_dropped,
     # n_combinations. Details in D38.
-def min_btl(n_trials: float, target_sharpe: float) -> float           # years
+def min_btl(n_trials: float, target_sharpe: float) -> float           # years; target annualised
+def min_btl_upper_bound(n_trials: float, target_sharpe: float) -> float   # 2 ln N / target^2
 def spa_test(returns: np.ndarray, bootstrap: int, mean_block: float, seed: int) -> SPAResult
 def n_eff(returns: np.ndarray, method: str = "participation_ratio",
           cluster_threshold: float = 0.5) -> float                    # returns: T x N; D12, D39
