@@ -116,7 +116,9 @@ DuckDB queries the Parquet files directly for the REST service and figure pipeli
 | `ts` | timestamp (IST, tz-aware) | Daily bars: session date at 00:00 IST |
 | `open`, `high`, `low`, `close` | float64 | As delivered by the source |
 | `volume` | int64 | 0 for indices |
-| `oi` | int64, nullable | Futures only |
+| `oi` | int64, nullable | Futures only; the column is always present |
+
+Timestamps are strictly increasing. Reading and writing enforce this structure only; implausible values (`high < low`, zero volume, missing days) are left for the data checks to report.
 
 ### 5.2 Pool strategies (`strategies.parquet`)
 
@@ -281,6 +283,7 @@ Feature scalers are fitted on the training split only.
 
 - Holdout bars are stored under `artifacts/data/holdout/`.
 - `data.store.load_bars()` never reads that directory. Only `load_bars_with_holdout()` does, and it requires a `HoldoutToken`.
+- The boundary is enforced on both sides of the development files: the writer refuses any row on or after `holdout_start`, and the reader filters on it whatever the file holds. The date is read from `configs/base.yaml`, so an experiment config cannot move it.
 - A `HoldoutToken` is issued only by `alpha holdout run`, which checks: `docs/PREREGISTRATION.md` is committed and marked final; the working tree is clean; `holdout_ledger.json` does not exist.
 - On issue, the ledger is written with timestamp, git commit, pre-registration hash and run ID. A second attempt fails.
 - The REST service has no code path that takes a token. It serves E-H results only by reading a completed run.

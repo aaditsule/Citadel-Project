@@ -12,7 +12,7 @@ Signatures are contracts: the agent may add private helpers but must not change 
 
 ```python
 class Instrument(BaseModel):
-    symbol: str                      # e.g. "NIFTY 50", "RELIANCE", "NIFTY-FUT"
+    symbol: str                      # e.g. "NIFTY 50", "RELIANCE", "NIFTY-FUT"; also a file name
     kind: Literal["index", "stock", "future"]
     exchange: str
     source_ref: dict                 # adapter-specific, e.g. {"instrument_token": 256265}
@@ -21,7 +21,12 @@ class DataSource(Protocol):
     name: str
     def list_instruments(self, universe: UniverseConfig) -> list[Instrument]: ...
     def fetch_bars(self, instrument: Instrument, interval: Interval,
-                   start: date, end: date) -> pd.DataFrame: ...   # columns per SDD 5.1
+                   start: date, end: date) -> pd.DataFrame: ...   # columns per SDD 5.1;
+                                                                  # both ends inclusive
+
+# bars.py
+def normalise_bars(bars: pd.DataFrame) -> pd.DataFrame
+    # Canonical SDD 5.1 form, or BarSchemaError. Checks structure, not plausibility.
 ```
 
 ```python
@@ -29,7 +34,19 @@ class DataSource(Protocol):
 def load_bars(symbol: str, interval: Interval = "day",
               start: date | None = None, end: date | None = None,
               dataset: str = "real") -> pd.DataFrame
-    # Never returns rows on or after splits.holdout_start. dataset may be "synth:<synth_id>".
+    # Never returns rows on or after splits.holdout_start. dataset may be "synth:<synth_id>"
+    # (daily only). start and end are both inclusive. FileNotFoundError if not stored.
+
+@dataclass(frozen=True)
+class BarStore:                                      # load_bars uses default_store()
+    artifacts_dir: Path
+    holdout_start: date
+    def load_bars(...) -> pd.DataFrame               # same arguments as the function
+    def write_dev_bars(self, symbol: str, interval: Interval, bars: pd.DataFrame) -> Path
+        # HoldoutBoundaryError if any row is on or after holdout_start; nothing is written.
+
+def default_store() -> BarStore
+    # ALPHA_ARTIFACTS_DIR, and holdout_start from configs/base.yaml (never an experiment file).
 
 def load_bars_with_holdout(symbol: str, interval: Interval, token: HoldoutToken) -> pd.DataFrame
 
