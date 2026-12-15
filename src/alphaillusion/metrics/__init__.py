@@ -30,12 +30,14 @@ from alphaillusion.metrics.sharpe import (
     skewness,
     turnover,
 )
+from alphaillusion.metrics.spa import SPAResult, spa_test, stationary_bootstrap_indices
 
 __all__ = [
     "EULER_GAMMA",
     "TRADING_DAYS",
     "NeffResult",
     "PBOResult",
+    "SPAResult",
     "annualised_return",
     "annualised_volatility",
     "cluster_count",
@@ -57,6 +59,8 @@ __all__ = [
     "psr",
     "sharpe",
     "skewness",
+    "spa_test",
     "sqrt_2lnN",
+    "stationary_bootstrap_indices",
     "turnover",
 ]

@@ -155,6 +155,11 @@ def pbo_cscv(returns: np.ndarray, blocks: int = 16) -> PBOResult     # returns: 
 def min_btl(n_trials: float, target_sharpe: float) -> float           # years; target annualised
 def min_btl_upper_bound(n_trials: float, target_sharpe: float) -> float   # 2 ln N / target^2
 def spa_test(returns: np.ndarray, bootstrap: int, mean_block: float, seed: int) -> SPAResult
+    # returns: T x N, benchmark zero. SPAResult: p_value (consistent), p_lower, p_upper,
+    # statistic, best, t_statistics, n_strategies, n_left_out, n_obs, bootstrap,
+    # mean_block. Details in D41.
+def stationary_bootstrap_indices(n_obs: int, bootstrap: int, mean_block: float,
+                                 seed: int) -> np.ndarray               # bootstrap x n_obs
 def n_eff(returns: np.ndarray, method: str = "participation_ratio",
           cluster_threshold: float = 0.5) -> float                    # returns: T x N; D12, D39
 def participation_ratio(returns: np.ndarray) -> NeffResult

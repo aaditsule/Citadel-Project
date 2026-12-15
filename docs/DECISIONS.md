@@ -46,6 +46,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D37 | Definitions of summary statistics | Decided 2026-12-15 | Return: mean × 252; skew and kurtosis: population moments; drawdown: compounded, positive; turnover: annualised one-way |
 | D38 | PBO details | Decided 2026-12-15 | Earliest leftover rows dropped; a flat strategy has Sharpe 0 on that half |
 | D39 | N_eff details | Decided 2026-12-15 | Bias-corrected participation ratio is primary, raw value reported; flat strategies left out; clustering is average linkage cut at correlation 0.5 |
+| D41 | SPA details | Proposed 2026-12-15 | Consistent p-value is the one reported, lower and upper beside it; flat strategies left out; a restart draws a fresh day |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -239,6 +240,17 @@ The expected-maximum formula of Bailey and López de Prado (2014), Eq. (1), is a
 **Why:** without the floor, a pool whose N_eff is just above 1 would get a negative rejection threshold and a DSR above its PSR against zero. **Effect on results:** none unless a pool's N_eff is below about 1.28, which would mean the pool is in effect one strategy. **Alternative:** refuse N below 2. **Known accuracy:** against the exact expected maximum the formula is 2.3% high at N = 10, 0.9% at 100, 0.4% at 1,000 and 0.2% at 10,000; this is the paper's formula and is used as published.
 
 D40 was confirmed by the owner on 2026-12-15, as proposed. It also governs MinBTL: one trial, or an effective number of trials below about 1.28, gives a minimum length of zero.
+
+### D41 — SPA details
+Hansen (2005) leaves a few points to the implementer, and `SDD.md` §7 says only "stationary bootstrap, benchmark zero". **Proposal:**
+
+1. **Which p-value.** The paper defines three: consistent (SPA_c), lower (SPA_l) and upper (SPA_u). The consistent one is the paper's recommended test and is the one reported as "the SPA p-value"; the other two are stored beside it. A wide gap between lower and upper shows that the pool contains clearly poor strategies.
+2. **Variance of each mean.** The paper's recommended closed-form estimator (its page 18), not the one computed from the resamples.
+3. **Flat strategies.** A strategy whose return never changes, or whose variance estimate is not positive, violates the paper's Assumption 1 (positive variance) and has no t-statistic. It is left out and counted, as in D39. It cannot beat a zero benchmark, so nothing is lost. **Alternative:** refuse such inputs.
+4. **Restart draw.** The paper's recursion on its page 17 reuses the first uniform draw at every restart, which reads as a misprint; its own sentence below the formula and Politis and Romano (1994) say each restart picks a day uniformly. Each restart here draws a fresh day.
+5. **Counting.** The p-value is the share of resamples whose statistic is strictly greater than the observed one, as printed.
+
+**Effect on results:** points 1 and 3 could change a reported number; 2, 4 and 5 follow the paper. **Check available:** the paper has no worked example small enough to reproduce (its tables are simulation frequencies and an inflation data set), so correctness rests on a brute-force reference written from the paper, hand calculations and the null and planted-winner simulations of T-M9.
 
 ## Decisions to make later
 
