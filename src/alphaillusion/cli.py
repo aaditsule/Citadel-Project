@@ -112,7 +112,25 @@ def data_fetch(
 @data_app.command("check")
 def data_check(config: ConfigOption = None) -> None:
     """Run data checks."""
-    _not_implemented("M1.6")
+    from alphaillusion.config import ConfigError, load_config, load_env
+    from alphaillusion.data.calendar import CalendarError
+    from alphaillusion.data.checks import describe, run_checks, write_report
+    from alphaillusion.data.kite import KiteError
+    from alphaillusion.data.universe import StockListError
+
+    try:
+        settings = load_config(config if config is not None else BASE_CONFIG)
+        data_dir = load_env().artifacts_dir / "data"
+        report = run_checks(settings.data, data_dir, settings.splits.holdout_start)
+    except (ConfigError, CalendarError, KiteError, StockListError) as exc:
+        typer.echo(f"Checks could not run: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    path = write_report(report, data_dir)
+    for line in describe(report):
+        typer.echo(line)
+    typer.echo(f"Details: {path}")
+    if not report.passed:
+        raise typer.Exit(code=1)
 
 
 @data_app.command("freeze")

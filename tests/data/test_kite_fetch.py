@@ -22,6 +22,7 @@ from typer.testing import CliRunner
 from alphaillusion.cli import app
 from alphaillusion.config.models import DataConfig, KiteConfig, UniverseConfig
 from alphaillusion.data import DataSource
+from alphaillusion.data.checks import run_checks
 from alphaillusion.data.kite import (
     KiteClient,
     KiteResponseError,
@@ -446,6 +447,26 @@ def test_assembly_refuses_two_prices_for_one_day() -> None:
 
 
 # ------------------------------------------------------------------------- source
+
+
+def test_checks_read_what_the_fetch_stored(setup: Setup) -> None:
+    # The made-up Kite has a candle every calendar day, so the weekends stand out.
+    calendar = str(REPO / "configs" / "calendar" / "nse_holidays.csv")
+    data = setup.data.model_copy(update={"calendar_file": calendar})
+    with pytest.raises(RawDataError, match="was not fetched"):
+        run_checks(data, setup.data_dir, date(2024, 12, 1))
+    setup.fetch()
+    report = run_checks(data, setup.data_dir, date(2024, 12, 1))
+    assert [i.symbol for i in report.instruments] == SYMBOLS
+    weekends = [date(2020, 1, d) for d in (4, 5, 11, 12, 18, 19, 25)]
+    assert report.unexpected_everywhere == weekends
+    for found in report.instruments:
+        assert [f.check for f in found.findings] == ["unexpected_days"]
+        assert (found.bars, found.first, found.last) == (25, START, FREEZE)
+    only = run_checks(data, setup.data_dir, date(2024, 12, 1), ["M&M"])
+    assert [i.symbol for i in only.instruments] == ["M&M"]
+    with pytest.raises(ValueError, match="not in the universe: XYZ"):
+        run_checks(data, setup.data_dir, date(2024, 12, 1), ["XYZ"])
 
 
 def test_kite_data_source(setup: Setup) -> None:

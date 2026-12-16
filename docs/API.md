@@ -99,8 +99,25 @@ def write_manifest() -> Manifest
 def verify_manifest() -> list[ManifestMismatch]      # empty list = verified
 def manifest_hash() -> str
 
+# calendar.py
+@dataclass(frozen=True)
+class TradingCalendar:                               # CalendarError outside first..last
+    first: date; last: date; closed: frozenset[date]; sessions: frozenset[date]
+    def kind(self, day: date) -> Literal["trading", "session", "closed"]
+    def trading_days(self, start: date, end: date) -> list[date]   # no special sessions
+def load_calendar(path: Path) -> TradingCalendar
+
 # checks.py
-def run_checks(symbols: list[str] | None = None) -> CheckReport
+def check_bars(bars: pd.DataFrame, symbol: str, kind: InstrumentClass, calendar: TradingCalendar,
+               *, end: date, holdout_start: date, ...) -> InstrumentChecks                # pure
+def run_checks(data: DataConfig, data_dir: Path, holdout_start: date,
+               symbols: Sequence[str] | None = None) -> CheckReport
+    # Daily bars of the whole universe, read from the raw responses. RawDataError if an
+    # instrument was not fetched completely.
+def write_report(report: CheckReport, data_dir: Path) -> Path      # <data_dir>/checks.json
+# CheckReport: passed, instruments, missing_everywhere, unexpected_everywhere.
+# InstrumentChecks: symbol, kind, bars, first, last, findings (check, outcome, days, details);
+# outcome is "fail", "review" or "note".
 ```
 
 ### 1.2 Signal-free data (`alphaillusion.synth`)
@@ -503,7 +520,7 @@ Entry point `alpha`. Every command accepts `--config` where relevant and exits n
 | --- | --- |
 | `alpha data login` | Kite browser login; stores the day's access token |
 | `alpha data fetch [--interval day|minute] [--refetch]` | Fetch bars; resumable |
-| `alpha data check` | Run data checks |
+| `alpha data check` | Run data checks on the fetched daily bars and write `checks.json`; exit code 1 if a check fails |
 | `alpha data freeze` | Split dev/holdout, write hash manifest |
 | `alpha data verify` | Recompute and compare hashes |
 | `alpha synth build` | Build signal-free datasets |

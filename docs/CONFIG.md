@@ -74,7 +74,7 @@ The Kite access token is short-lived and is stored in `artifacts/.kite_session.j
 | `data.universe.futures` | `[NIFTY, BANKNIFTY]` | Continuous futures, daily only |
 | `data.checks.max_missing_days` | `0` | Per instrument, against the trading calendar |
 | `data.checks.allow_zero_volume` | `[indices]` | Classes exempt from the zero-volume check |
-| `data.calendar_file` | `configs/calendar/nse_holidays.csv` | NSE trading holidays, with source noted |
+| `data.calendar_file` | `configs/calendar/nse_holidays.csv` | Weekdays without trading (`closed`) and special sessions (`session`), each with its source; a `# covers:` line gives the complete range |
 
 ### `kite`
 

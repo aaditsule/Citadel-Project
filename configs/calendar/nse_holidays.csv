@@ -1,0 +1,273 @@
+# NSE capital market segment: days that differ from "open Monday to Friday".
+# covers: 2010-01-01 to 2026-12-31
+# closed: a weekday without trading. session: a weekend day or holiday with a special session; a bar may exist.
+# NSE/CMTR/<n> is the circular https://nsearchives.nseindia.com/content/circulars/CMTR<n>.pdf (cmtr<n>.pdf before 2011-12).
+# Planned holidays come from NSE's yearly circulars, read on 2026-12-16. Later changes have their own source.
+# Cross-checked against exchange_calendars 4.13.4 (XBOM) and pandas_market_calendars 5.7.2 (NSE). One open point:
+# Moharram 2013 is 2013-11-14 in the circular and in the first, 2013-11-15 in the second.
+# The three business-standard.com articles (2014-04-24, 2014-10-15, 2024-11-20) could not be opened; their headlines
+# state the date, and the packages above have the closures too.
+# Special Saturday sessions before 2015 were not found in a source; the data checks report any such bar.
+date,kind,description,source
+2010-01-01,closed,New Year,NSE/CMTR/13713
+2010-01-26,closed,Republic Day,NSE/CMTR/13713
+2010-02-12,closed,Mahashivratri,NSE/CMTR/13713
+2010-03-01,closed,Holi,NSE/CMTR/13713
+2010-03-24,closed,Ram Navmi,NSE/CMTR/13713
+2010-04-02,closed,Good Friday,NSE/CMTR/13713
+2010-04-14,closed,Dr. Ambedkar Jayanti,NSE/CMTR/13713
+2010-09-10,closed,Ramzan ID,NSE/CMTR/13713
+2010-11-05,session,Laxmi Puja; Muhurat trading,NSE/CMTR/13713
+2010-11-17,closed,Bakri Id,NSE/CMTR/13713
+2010-12-17,closed,Moharum,NSE/CMTR/13713
+2011-01-26,closed,Republic Day,NSE/CMTR/16348
+2011-03-02,closed,Mahashivratri,NSE/CMTR/16348
+2011-04-12,closed,Ram Navmi,NSE/CMTR/16348
+2011-04-14,closed,Dr. Ambedkar Jayanti,NSE/CMTR/16348
+2011-04-22,closed,Good Friday,NSE/CMTR/16348
+2011-08-15,closed,Independence Day,NSE/CMTR/16348
+2011-08-31,closed,Ramzan ID,NSE/CMTR/16348
+2011-09-01,closed,Ganesh Chaturthi,NSE/CMTR/16348
+2011-10-06,closed,Dasara,NSE/CMTR/16348
+2011-10-26,session,Laxmi Puja; Muhurat trading,NSE/CMTR/16348
+2011-10-27,closed,Diwali - Balipratipada,NSE/CMTR/16348
+2011-11-07,closed,Bakri Id,NSE/CMTR/16348
+2011-11-10,closed,Gurunanak Jayanti,NSE/CMTR/16348
+2011-12-06,closed,Moharum,NSE/CMTR/16348
+2012-01-26,closed,Republic Day,NSE/CMTR/19539
+2012-02-20,closed,Mahashivratri,NSE/CMTR/19539
+2012-03-08,closed,Holi,NSE/CMTR/19539
+2012-04-05,closed,Mahavir Jayanti,NSE/CMTR/19539
+2012-04-06,closed,Good Friday,NSE/CMTR/19539
+2012-05-01,closed,May Day,NSE/CMTR/19539
+2012-08-15,closed,Independence Day,NSE/CMTR/19539
+2012-08-20,closed,Ramzan ID,NSE/CMTR/19539
+2012-09-19,closed,Ganesh Chaturthi,NSE/CMTR/19539
+2012-10-02,closed,Gandhi Jayanti,NSE/CMTR/19539
+2012-10-24,closed,Dasera,NSE/CMTR/19539
+2012-11-13,session,Diwali - Laxmi Puja; Muhurat trading,NSE/CMTR/19539
+2012-11-14,closed,Diwali - Balipratipada,NSE/CMTR/19539
+2012-11-28,closed,Gurunanak Jayanti,NSE/CMTR/19539
+2012-12-25,closed,Christmas,NSE/CMTR/19539
+2013-03-27,closed,Holi,NSE/CMTR/22317
+2013-03-29,closed,Good Friday,NSE/CMTR/22317
+2013-04-19,closed,Ram Navmi,NSE/CMTR/22317
+2013-04-24,closed,Mahavir Jayanti,NSE/CMTR/22317
+2013-05-01,closed,May Day,NSE/CMTR/22317
+2013-08-09,closed,Ramzan ID,NSE/CMTR/22317
+2013-08-15,closed,Independence Day,NSE/CMTR/22317
+2013-09-09,closed,Ganesh Chaturthi,NSE/CMTR/22317
+2013-10-02,closed,Gandhi Jayanti,NSE/CMTR/22317
+2013-10-16,closed,Bakri ID,NSE/CMTR/22317
+2013-11-03,session,Diwali-Laxmi Puja; Muhurat trading,NSE/CMTR/22317
+2013-11-04,closed,Diwali -Balipratipada,NSE/CMTR/22317
+2013-11-14,closed,Moharram,NSE/CMTR/22317
+2013-12-25,closed,Christmas,NSE/CMTR/22317
+2014-02-27,closed,Mahashivratri,NSE/CMTR/25326
+2014-03-17,closed,Holi,NSE/CMTR/25326
+2014-04-08,closed,Ram Navami,NSE/CMTR/25326
+2014-04-14,closed,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/25326
+2014-04-18,closed,Good Friday,NSE/CMTR/25326
+2014-04-24,closed,Parliamentary elections in Mumbai,https://www.business-standard.com/article/news-cm/stock-exchanges-announce-trading-holiday-on-24-april-2014-on-account-of-election-in-mumbai-114040400418_1.html
+2014-05-01,closed,May Day,NSE/CMTR/25326
+2014-07-29,closed,Ramzan ID,NSE/CMTR/25326
+2014-08-15,closed,Independence Day,NSE/CMTR/25326
+2014-08-29,closed,Ganesh Chaturthi,NSE/CMTR/25326
+2014-10-02,closed,Mahatma Gandhi Jayanti,NSE/CMTR/25326
+2014-10-03,closed,Dasera,NSE/CMTR/25326
+2014-10-06,closed,Bakri ID,NSE/CMTR/25326
+2014-10-15,closed,Maharashtra assembly elections,https://www.business-standard.com/article/pti-stories/nse-to-remain-close-on-oct-15-for-maharashtra-polls-114101301032_1.html
+2014-10-23,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/25326
+2014-10-24,closed,Diwali-Balipratipada,NSE/CMTR/25326
+2014-11-04,closed,Moharram,NSE/CMTR/25326
+2014-11-06,closed,Gurunanak Jayanti,NSE/CMTR/25326
+2014-12-25,closed,Christmas,NSE/CMTR/25326
+2015-01-26,closed,Republic Day,NSE/CMTR/28337
+2015-02-17,closed,Mahashivratri,NSE/CMTR/28337
+2015-02-28,session,Union Budget,https://www.icicidirect.com/research/equity/finace/nse-to-conduct-a-special-trading-session-on-1st-february-for-union-budget
+2015-03-06,closed,Holi,NSE/CMTR/28337
+2015-04-02,closed,Mahavir Jayanti,NSE/CMTR/28337
+2015-04-03,closed,Good Friday,NSE/CMTR/28337
+2015-04-14,closed,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/28337
+2015-05-01,closed,Maharashtra Day,NSE/CMTR/28337
+2015-09-17,closed,Ganesh Chaturthi,NSE/CMTR/28337
+2015-09-25,closed,Bakri ID,NSE/CMTR/28337
+2015-10-02,closed,Mahatma Gandhi Jayanti,NSE/CMTR/28337
+2015-10-22,closed,Dasera,NSE/CMTR/28337
+2015-11-11,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/28337
+2015-11-12,closed,Diwali-Balipratipada,NSE/CMTR/28337
+2015-11-25,closed,Gurunanak Jayanti,NSE/CMTR/28337
+2015-12-25,closed,Christmas,NSE/CMTR/28337
+2016-01-26,closed,Republic Day,NSE/CMTR/31297
+2016-03-07,closed,Mahashivratri,NSE/CMTR/31297
+2016-03-24,closed,Holi,NSE/CMTR/31297
+2016-03-25,closed,Good Friday,NSE/CMTR/31297
+2016-04-14,closed,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/31297
+2016-04-15,closed,Ram Navami,NSE/CMTR/31297
+2016-04-19,closed,Mahavir Jayanti,NSE/CMTR/31297
+2016-07-06,closed,Id-Ul-Fitr (Ramzan ID),NSE/CMTR/31297
+2016-08-15,closed,Independence Day,NSE/CMTR/31297
+2016-09-05,closed,Ganesh Chaturthi,NSE/CMTR/31297
+2016-09-13,closed,Bakri ID,NSE/CMTR/31297
+2016-10-11,closed,Dasera,NSE/CMTR/31297
+2016-10-12,closed,Moharram,NSE/CMTR/31297
+2016-10-30,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/31297
+2016-10-31,closed,Diwali-Balipratipada,NSE/CMTR/31297
+2016-11-14,closed,Gurunanak Jayanti,NSE/CMTR/31297
+2017-01-26,closed,Republic Day,NSE/CMTR/33746
+2017-02-24,closed,Mahashivratri,NSE/CMTR/33746
+2017-03-13,closed,Holi,NSE/CMTR/33746
+2017-04-04,closed,Ram Navami,NSE/CMTR/33746
+2017-04-14,closed,Good Friday Dr.Baba Saheb Ambedkar Jayanti,NSE/CMTR/33746
+2017-05-01,closed,Maharashtra Day,NSE/CMTR/33746
+2017-06-26,closed,Id-Ul-Fitr (Ramzan ID),NSE/CMTR/33746
+2017-08-15,closed,Independence Day,NSE/CMTR/33746
+2017-08-25,closed,Ganesh Chaturthi,NSE/CMTR/33746
+2017-10-02,closed,Mahatama Gandhi Jayanti,NSE/CMTR/33746
+2017-10-19,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/33746
+2017-10-20,closed,Diwali-Balipratipada,NSE/CMTR/33746
+2017-12-25,closed,Christmas,NSE/CMTR/33746
+2018-01-26,closed,Republic Day,NSE/CMTR/36475
+2018-02-13,closed,Mahashivratri,NSE/CMTR/36475
+2018-03-02,closed,Holi,NSE/CMTR/36475
+2018-03-29,closed,Mahavir Jayanti,NSE/CMTR/36475
+2018-03-30,closed,Good Friday,NSE/CMTR/36475
+2018-05-01,closed,Maharashtra Day,NSE/CMTR/36475
+2018-08-15,closed,Independence Day,NSE/CMTR/36475
+2018-08-22,closed,Bakri ID,NSE/CMTR/36475
+2018-09-13,closed,Ganesh Chaturthi,NSE/CMTR/36475
+2018-09-20,closed,Moharram,NSE/CMTR/36475
+2018-10-02,closed,Mahatama Gandhi Jayanti,NSE/CMTR/36475
+2018-10-18,closed,Dasera,NSE/CMTR/36475
+2018-11-07,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/36475
+2018-11-08,closed,Diwali-Balipratipada,NSE/CMTR/36475
+2018-11-23,closed,Gurunanak Jayanti,NSE/CMTR/36475
+2018-12-25,closed,Christmas,NSE/CMTR/36475
+2019-03-04,closed,Mahashivratri,NSE/CMTR/39612
+2019-03-21,closed,Holi,NSE/CMTR/39612
+2019-04-17,closed,Mahavir Jayanti,NSE/CMTR/39612
+2019-04-19,closed,Good Friday,NSE/CMTR/39612
+2019-04-29,closed,Parliamentary elections in Mumbai,https://nsearchives.nseindia.com/content/circulars/CD40538.pdf
+2019-05-01,closed,Maharashtra Day,NSE/CMTR/39612
+2019-06-05,closed,Id-Ul-Fitr (Ramzan ID),NSE/CMTR/39612
+2019-08-12,closed,Bakri Id,NSE/CMTR/39612
+2019-08-15,closed,Independence Day,NSE/CMTR/39612
+2019-09-02,closed,Ganesh Chaturthi,NSE/CMTR/39612
+2019-09-10,closed,Moharram,NSE/CMTR/39612
+2019-10-02,closed,Mahatma Gandhi Jayanti,NSE/CMTR/39612
+2019-10-08,closed,Dasera,NSE/CMTR/39612
+2019-10-21,closed,Maharashtra assembly elections,https://nsearchives.nseindia.com/content/circulars/MSD42319.pdf
+2019-10-27,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/39612
+2019-10-28,closed,Diwali-Balipratipada,NSE/CMTR/39612
+2019-11-12,closed,Gurunanak Jayanti,NSE/CMTR/39612
+2019-12-25,closed,Christmas,NSE/CMTR/39612
+2020-02-01,session,Union Budget,https://www.icicidirect.com/research/equity/finace/nse-to-conduct-a-special-trading-session-on-1st-february-for-union-budget
+2020-02-21,closed,Mahashivratri,NSE/CMTR/42877
+2020-03-10,closed,Holi,NSE/CMTR/42877
+2020-04-02,closed,Ram Navami,NSE/CMTR/42877
+2020-04-06,closed,Mahavir Jayanti,NSE/CMTR/42877
+2020-04-10,closed,Good Friday,NSE/CMTR/42877
+2020-04-14,closed,Dr.Baba Saheb Ambedkar Jayanti,NSE/CMTR/42877
+2020-05-01,closed,Maharashtra Day,NSE/CMTR/42877
+2020-05-25,closed,Id-Ul-Fitr (Ramzan ID),NSE/CMTR/42877
+2020-10-02,closed,Mahatma Gandhi Jayanti,NSE/CMTR/42877
+2020-11-14,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/42877
+2020-11-16,closed,Diwali-Balipratipada,NSE/CMTR/42877
+2020-11-30,closed,Gurunanak Jayanti,NSE/CMTR/42877
+2020-12-25,closed,Christmas,NSE/CMTR/42877
+2021-01-26,closed,Republic Day,NSE/CMTR/46623
+2021-03-11,closed,Mahashivratri,NSE/CMTR/46623
+2021-03-29,closed,Holi,NSE/CMTR/46623
+2021-04-02,closed,Good Friday,NSE/CMTR/46623
+2021-04-14,closed,Dr.Baba Saheb Ambedkar Jayanti,NSE/CMTR/46623
+2021-04-21,closed,Ram Navami,NSE/CMTR/46623
+2021-05-13,closed,Id-Ul-Fitr (Ramzan ID),NSE/CMTR/46623
+2021-07-21,closed,Bakri Id,NSE/CMTR/46623
+2021-08-19,closed,Moharram,NSE/CMTR/46623
+2021-09-10,closed,Ganesh Chaturthi,NSE/CMTR/46623
+2021-10-15,closed,Dussehra,NSE/CMTR/46623
+2021-11-04,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/46623
+2021-11-05,closed,Diwali-Balipratipada,NSE/CMTR/46623
+2021-11-19,closed,Gurunanak Jayanti,NSE/CMTR/46623
+2022-01-26,closed,Republic Day,NSE/CMTR/50560
+2022-03-01,closed,Mahashivratri,NSE/CMTR/50560
+2022-03-18,closed,Holi,NSE/CMTR/50560
+2022-04-14,closed,Dr. Baba Saheb Ambedkar Jayanti/ Mahavir Jayanti,NSE/CMTR/50560
+2022-04-15,closed,Good Friday,NSE/CMTR/50560
+2022-05-03,closed,Id-Ul-Fitr (Ramzan ID),NSE/CMTR/50560
+2022-08-09,closed,Moharram,NSE/CMTR/50560
+2022-08-15,closed,Independence Day,NSE/CMTR/50560
+2022-08-31,closed,Ganesh Chaturthi,NSE/CMTR/50560
+2022-10-05,closed,Dussehra,NSE/CMTR/50560
+2022-10-24,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/50560
+2022-10-26,closed,Diwali-Balipratipada,NSE/CMTR/50560
+2022-11-08,closed,Gurunanak Jayanti,NSE/CMTR/50560
+2023-01-26,closed,Republic Day,NSE/CMTR/54757
+2023-03-07,closed,Holi,NSE/CMTR/54757
+2023-03-30,closed,Ram Navami,NSE/CMTR/54757
+2023-04-04,closed,Mahavir Jayanti,NSE/CMTR/54757
+2023-04-07,closed,Good Friday,NSE/CMTR/54757
+2023-04-14,closed,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/54757
+2023-05-01,closed,Maharashtra Day,NSE/CMTR/54757
+2023-06-29,closed,Bakri Id; moved from 2023-06-28,https://nsearchives.nseindia.com/content/circulars/CMPT57292.pdf
+2023-08-15,closed,Independence Day,NSE/CMTR/54757
+2023-09-19,closed,Ganesh Chaturthi,NSE/CMTR/54757
+2023-10-02,closed,Mahatma Gandhi Jayanti,NSE/CMTR/54757
+2023-10-24,closed,Dussehra,NSE/CMTR/54757
+2023-11-12,session,Diwali-Laxmi Pujan; Muhurat trading,NSE/CMTR/54757
+2023-11-14,closed,Diwali-Balipratipada,NSE/CMTR/54757
+2023-11-27,closed,Gurunanak Jayanti,NSE/CMTR/54757
+2023-12-25,closed,Christmas,NSE/CMTR/54757
+2024-01-20,session,Special Saturday session,https://www.quantsapp.com/stock-market-timings
+2024-01-22,closed,Ram Temple consecration,https://www.businesstoday.in/markets/market-commentary/story/ram-navami-holiday-will-stock-market-be-closed-on-wednesday-april-17-here-is-full-list-of-trading-holidays-425535-2024-04-15
+2024-01-26,closed,Republic Day,NSE/CMTR/59722
+2024-03-02,session,Special Saturday session,https://www.quantsapp.com/stock-market-timings
+2024-03-08,closed,Mahashivratri,NSE/CMTR/59722
+2024-03-25,closed,Holi,NSE/CMTR/59722
+2024-03-29,closed,Good Friday,NSE/CMTR/59722
+2024-04-11,closed,Id-Ul-Fitr (Ramadan Eid),NSE/CMTR/59722
+2024-04-17,closed,Shri Ram Navmi,NSE/CMTR/59722
+2024-05-01,closed,Maharashtra Day,NSE/CMTR/59722
+2024-05-18,session,Special Saturday session,https://www.quantsapp.com/stock-market-timings
+2024-05-20,closed,Parliamentary elections in Mumbai,https://www.businesstoday.in/markets/market-commentary/story/ram-navami-holiday-will-stock-market-be-closed-on-wednesday-april-17-here-is-full-list-of-trading-holidays-425535-2024-04-15
+2024-06-17,closed,Bakri Id,NSE/CMTR/59722
+2024-07-17,closed,Moharram,NSE/CMTR/59722
+2024-08-15,closed,Independence Day/Parsi New Year,NSE/CMTR/59722
+2024-10-02,closed,Mahatma Gandhi Jayanti,NSE/CMTR/59722
+2024-11-01,session,Diwali Laxmi Pujan; Muhurat trading,NSE/CMTR/59722
+2024-11-15,closed,Gurunanak Jayanti,NSE/CMTR/59722
+2024-11-20,closed,Maharashtra assembly elections,https://www.business-standard.com/markets/capital-market-news/nse-announces-trading-holiday-on-november-20-for-maharashtra-elections-124110801205_1.html
+2024-12-25,closed,Christmas,NSE/CMTR/59722
+2025-02-01,session,Union Budget,https://www.newsonair.gov.in/nse-bse-to-conduct-live-trading-session
+2025-02-26,closed,Mahashivratri,NSE/CMTR/65587
+2025-03-14,closed,Holi,NSE/CMTR/65587
+2025-03-31,closed,Id-Ul-Fitr (Ramadan Eid),NSE/CMTR/65587
+2025-04-10,closed,Shri Mahavir Jayanti,NSE/CMTR/65587
+2025-04-14,closed,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/65587
+2025-04-18,closed,Good Friday,NSE/CMTR/65587
+2025-05-01,closed,Maharashtra Day,NSE/CMTR/65587
+2025-08-15,closed,Independence Day,NSE/CMTR/65587
+2025-08-27,closed,Ganesh Chaturthi,NSE/CMTR/65587
+2025-10-02,closed,Mahatma Gandhi Jayanti/Dussehra,NSE/CMTR/65587
+2025-10-21,session,Diwali Laxmi Pujan; Muhurat trading,NSE/CMTR/65587
+2025-10-22,closed,Diwali-Balipratipada,NSE/CMTR/65587
+2025-11-05,closed,Prakash Gurpurb Sri Guru Nanak Dev,NSE/CMTR/65587
+2025-12-25,closed,Christmas,NSE/CMTR/65587
+2026-01-15,closed,Municipal elections in Maharashtra,NSE/CMTR/72260
+2026-01-26,closed,Republic Day,NSE/CMTR/71775
+2026-02-01,session,Union Budget,NSE/CMTR/72349
+2026-03-03,closed,Holi,NSE/CMTR/71775
+2026-03-26,closed,Shri Ram Navami,NSE/CMTR/71775
+2026-03-31,closed,Shri Mahavir Jayanti,NSE/CMTR/71775
+2026-04-03,closed,Good Friday,NSE/CMTR/71775
+2026-04-14,closed,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/71775
+2026-05-01,closed,Maharashtra Day,NSE/CMTR/71775
+2026-05-28,closed,Bakri Id,NSE/CMTR/71775
+2026-06-26,closed,Muharram,NSE/CMTR/71775
+2026-09-14,closed,Ganesh Chaturthi,NSE/CMTR/71775
+2026-10-02,closed,Mahatma Gandhi Jayanti,NSE/CMTR/71775
+2026-10-20,closed,Dussehra,NSE/CMTR/71775
+2026-11-08,session,Diwali Laxmi Pujan; Muhurat trading,NSE/CMTR/71775
+2026-11-10,closed,Diwali-Balipratipada,NSE/CMTR/71775
+2026-11-24,closed,Prakash Gurpurb Sri Guru Nanak Dev,NSE/CMTR/71775
+2026-12-25,closed,Christmas,NSE/CMTR/71775
