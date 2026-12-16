@@ -6,7 +6,7 @@ Zerodha is used for **historical market data only**. The adapter must not contai
 
 ## 1. Role in the system
 
-`KiteDataSource` implements the `DataSource` interface (`API.md` §1.1). Nothing outside `alphaillusion/data/kite.py` and its login module `kite_login.py` imports the Kite client or knows Kite's formats. Switching to NSE bhavcopy or another vendor means writing a new adapter and changing `data.source`.
+`KiteDataSource` implements the `DataSource` interface (`API.md` §1.1). Nothing outside the `alphaillusion/data/kite*.py` modules (client, login, formats) imports the Kite client or knows Kite's formats. Switching to NSE bhavcopy or another vendor means writing a new adapter and changing `data.source`.
 
 The adapter is used during the one-time fetch. After `alpha data freeze`, the rest of the project reads Parquet and never calls Zerodha.
 
@@ -99,8 +99,10 @@ assemble windows -> dedupe on timestamp -> sort -> write Parquet
 | Class | How to identify | Notes |
 | --- | --- | --- |
 | Indices | Segment `INDICES`, trading symbols `NIFTY 50` and `NIFTY BANK` on NSE | Expect volume 0 on index candles; exempt from the zero-volume check |
-| Stocks | Exchange `NSE`, instrument type `EQ`, symbol in the Nifty 100 list | The list comes from NSE's published constituents on the freeze date and is stored in the repo with its source |
-| Continuous futures | Exchange `NFO`, instrument type `FUT`, names `NIFTY` and `BANKNIFTY` | Pass a **live** contract's token with `continuous=1` |
+| Stocks | Exchange `NSE`, segment `NSE` (indices also carry type `EQ`), instrument type `EQ`, symbol in the Nifty 100 list | The list comes from NSE's published constituents on the freeze date and is stored in the repo with its source |
+| Continuous futures | Exchange `NFO`, instrument type `FUT`, names `NIFTY` and `BANKNIFTY` | Pass a **live** contract's token with `continuous=1`. The contract that expires first is used, and its trading symbol and expiry are recorded. Named `NIFTY-FUT` and `BANKNIFTY-FUT` in the project |
+
+An instrument without exactly one match in the master stops the fetch, with every such instrument named; none is skipped.
 
 ### Continuous futures
 

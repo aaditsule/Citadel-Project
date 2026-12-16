@@ -70,7 +70,7 @@ The Kite access token is short-lived and is stored in `artifacts/.kite_session.j
 | `data.minute_start` | `2021-01-01` | First minute bar requested |
 | `data.universe.indices` | `[NIFTY 50, NIFTY BANK]` | Index instruments |
 | `data.universe.stocks` | `nifty100` | Resolved to a symbol list file at freeze |
-| `data.universe.stocks_file` | `configs/universe/nifty100_<freeze_date>.csv` | Constituents as of the freeze, with source and date. If omitted, it is derived from `stocks` and `freeze_date` |
+| `data.universe.stocks_file` | `configs/universe/nifty100_<freeze_date>.csv` | Constituents as of the freeze: `#` lines with source, retrieval date and SHA-256, then NSE's CSV unchanged. If omitted, it is derived from `stocks` and `freeze_date` |
 | `data.universe.futures` | `[NIFTY, BANKNIFTY]` | Continuous futures, daily only |
 | `data.checks.max_missing_days` | `0` | Per instrument, against the trading calendar |
 | `data.checks.allow_zero_volume` | `[indices]` | Classes exempt from the zero-volume check |

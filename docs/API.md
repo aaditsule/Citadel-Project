@@ -42,6 +42,17 @@ class KiteClient:
 ```
 
 ```python
+# kite_format.py: pure parsing
+def parse_candles(body: bytes) -> pd.DataFrame                      # rows as received, ts in IST
+def resolve_instruments(master: bytes, universe: UniverseConfig, stocks: Sequence[str],
+                        today: date) -> list[Instrument]
+    # InstrumentResolutionError names everything without exactly one match.
+
+# universe.py
+def load_stock_list(path: Path) -> StockList    # symbols, source, retrieved, sha256 (checked)
+```
+
+```python
 # kite_login.py
 def login(config: KiteConfig, env: EnvSettings, *, say: Callable[[str], None]) -> KiteSession
     # The whole browser login; stores the session. KiteLoginError on any failure.
