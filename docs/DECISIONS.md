@@ -269,6 +269,10 @@ D41 was confirmed by the owner on 2026-12-15, as proposed.
 
 **To carry into `PREREGISTRATION.md` §2 by the owner:** the 95% level beside "Interval method", and the rule of point 1.
 
+## Confirmed 2026-12-16 — holdout length
+
+The owner confirmed the holdout length of D13: 24 months, 2024-12-01 to 2026-11-30. This closes the open point of D13. It was settled before any market data was fetched.
+
 ## Decisions to make later
 
 | ID | Question | Needed by |

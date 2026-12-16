@@ -84,7 +84,8 @@ artifacts/
     manifest.json              # files, SHA-256, row counts, fetch time, universe
     checks.json                # data-check results
     corporate_actions.md       # manual spot-check record
-    raw/                       # verbatim source responses, instrument master, fetch journal
+    raw/                       # verbatim source responses, instrument master, fetch journal;
+                               # includes the holdout period (section 11)
     dev/<interval>/<symbol>.parquet       # bars before holdout_start
     holdout/<interval>/<symbol>.parquet   # bars from holdout_start (guarded)
   synth/<synth_id>/<symbol>.parquet  +  synth.json
@@ -283,6 +284,7 @@ Feature scalers are fitted on the training split only.
 
 - Holdout bars are stored under `artifacts/data/holdout/`.
 - `data.store.load_bars()` never reads that directory. Only `load_bars_with_holdout()` does, and it requires a `HoldoutToken`.
+- The raw responses under `artifacts/data/raw/` include the holdout period. Only the data checks and the freeze read them, through `read_raw_bars()`; no analysis code may, and the coding agent does not open them.
 - The boundary is enforced on both sides of the development files: the writer refuses any row on or after `holdout_start`, and the reader filters on it whatever the file holds. The date is read from `configs/base.yaml`, so an experiment config cannot move it.
 - A `HoldoutToken` is issued only by `alpha holdout run`, which checks: `docs/PREREGISTRATION.md` is committed and marked final; the working tree is clean; `holdout_ledger.json` does not exist.
 - On issue, the ledger is written with timestamp, git commit, pre-registration hash and run ID. A second attempt fails.

@@ -9,7 +9,7 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M1.5 (windowed, journaled, resumable fetcher). Also open: M4.1 (backtester), M5.1 |
+| Next task | M1.6 (data checks and trading calendar). Also open: M4.1 (backtester), M5.1 |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
 | Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; `alpha data login` and `alpha data fetch` remain owner-only steps in M1 |
 
@@ -75,7 +75,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M1.2 | Kite HTTP client | Done | 2026-12-15 | T-D3, T-D4, T-D12 pass against hand-written responses; not yet tried against the live API |
 | M1.3 | `alpha data login` with local callback listener | Done | 2026-12-16 | Owner logged in successfully on 2026-12-16; session file written |
 | M1.4 | Instrument resolution; Nifty 100 list | Code complete; live check pending | 2026-12-16 | T-D1 passes. The real universe is resolved against Kite's own list at the owner's first fetch (M1.9) |
-| M1.5 | Windowed, journaled, resumable fetcher | Not started | | |
+| M1.5 | Windowed, journaled, resumable fetcher | Done | 2026-12-16 | T-D2, T-D5 and the full T-D12 pass offline; first live run is M1.9 |
 | M1.6 | Data checks and trading calendar | Not started | | |
 | M1.7 | Freeze | Not started | | |
 | M1.8 | Holdout guard and token | Not started | | |
@@ -217,7 +217,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | # | Question | Raised | Answer |
 | --- | --- | --- | --- |
 | Q1 | Confirm or change proposed decisions D11–D22 | 2026-12-09 | Confirmed 2026-12-15; conditions on D11 and D13 noted in `DECISIONS.md` |
-| Q2 | Is 24 months the intended holdout length (plan says 18–24)? | 2026-12-09 | |
+| Q2 | Is 24 months the intended holdout length (plan says 18–24)? | 2026-12-09 | Confirmed 2026-12-16: 24 months |
 | Q3 | Which Kite Connect plan is the account on, and does it include historical data? | 2026-12-09 | Answered 2026-12-15: paid plan, historical data included. How far back the data goes is still checked in M1 (D13) |
 | Q4 | Budget ceiling for LLM generation across pilot and scale-up | 2026-12-09 | |
 | Q5 | Does H3b's direction (LLM pool has lower N_eff than the grid) stand after the signal-free pilot? (L5) | 2026-12-12 | |
@@ -259,6 +259,7 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-15 | `API.md` named `BootstrapResult` without defining it, and no document gave the interval level or method, the output columns of the best-of-N curve, or what a subset with no eligible trial contributes | `API.md` §1.6, `SDD.md` §7, `CONFIG.md`, `DECISIONS.md` | D42; `best_of_n_winners` and `metrics.bootstrap.level` added |
 | 2026-12-15 | `BROKER_Zerodha.md` §3 had the login command print the Kite login URL, which contains the API key | `BROKER_Zerodha.md` §3 | The command prints a local address that forwards to it |
 | 2026-12-16 | NSE publishes only the current Nifty 100 list, so the list for the freeze date (2026-11-30) was retrieved on 2026-12-16. It shows the review in force from 2026-09-30; the next is due at the end of March 2027, and a web search found no change in between. Recently listed members (for example VAML, TMCV, ENRIN, TATACAP, HYUNDAI) will have no bars in early eras | `CONFIG.md`, D2 | Retrieval date and this reasoning are recorded in the file itself |
+| 2026-12-16 | `BROKER_Zerodha.md` §6 had the fetcher write Parquet files before the freeze, which would have left holdout prices in an unguarded file that `SDD.md` §4 does not list | `BROKER_Zerodha.md` §6, `SDD.md` §4 and §11 | The fetch stores raw responses only; the freeze builds and splits the Parquet files |
 
 ## Work log
 
@@ -266,6 +267,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-16 | M1.5 | `data/kite_fetch.py` (`KiteFetcher`, journal, `read_raw_bars`, `KiteDataSource`) and the `alpha data fetch` command. Tests interrupt a 12-window fetch after every window, by crash and by expired session, and check that the resumed run stores the rest once; T-D12 now covers the whole fetch. Implementation choices: a window counts as fetched only if its file still has the recorded hash; gaps are computed from the days covered, so halved windows and changed limits are handled; `data.freeze_date` must be before today; minute bars skip futures. When Kite forces a window to be halved, a crash between the halves repeats at most one request. One new test first claimed that this never happens; the claim was wrong and the test was corrected before commit. Holdout length confirmed by the owner (Q2). Not yet run against Kite | M1.6; owner may run the fetch |
 | 2026-12-16 | M1.3 | Manual check passed: the owner ran `alpha data login` against Kite. The file is written only after Kite returns a token, and its presence, size and time were checked without opening it. The token has not yet been used for a data request | M1.5 |
 | 2026-12-16 | M1.4 | `data/kite_format.py` (`parse_candles`, `resolve_instruments`), `data/universe.py` (`load_stock_list`) and `configs/universe/nifty100_2026-11-30.csv`, downloaded from NSE's archive site. Tests use a hand-written instrument list with the traps that matter: an index typed `EQ`, the same symbol on BSE and in series BE, an expired contract. Implementation choices: the nearest live futures contract is used; any unmatched instrument is an error naming all of them; timestamps without an offset are refused; duplicate candles are kept for the fetcher to report; the stock list carries a checksum | M1.5 |
 | 2026-12-15 | M1.3 | `data/kite_login.py` and the `alpha data login` command: local listener, token exchange, session file. Tests play the browser against a real listener on 127.0.0.1 and Kite through a mock transport. Implementation choices: the listener's request log is silenced, since it would print the request token; stray requests and idle browser connections are tolerated; five-minute wait; `kite.base_url` must now be an `https` address without a path, checked in the config. Not yet run against Kite | Owner: log in once. Then M1.4 |

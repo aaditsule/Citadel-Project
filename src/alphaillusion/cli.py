@@ -74,7 +74,39 @@ def data_fetch(
     config: ConfigOption = None,
 ) -> None:
     """Fetch bars; resumable. Owner only."""
-    _not_implemented("M1.5")
+    from alphaillusion.config import ConfigError, load_config, load_env
+    from alphaillusion.data.kite import KiteClient, KiteError
+    from alphaillusion.data.kite_fetch import KiteFetcher
+    from alphaillusion.data.kite_login import load_session
+    from alphaillusion.data.universe import StockListError
+    from alphaillusion.log import setup_logging
+
+    if interval not in ("day", "minute"):
+        raise typer.BadParameter("use day or minute", param_hint="--interval")
+    try:
+        settings = load_config(config if config is not None else BASE_CONFIG)
+        env = load_env()
+        if env.kite_api_key is None:
+            raise ConfigError("KITE_API_KEY is not set in .env")
+        session = load_session(env.artifacts_dir)
+        setup_logging([*env.secret_values(), session.access_token.get_secret_value()])
+        with KiteClient(settings.kite, api_key=env.kite_api_key, session=session) as client:
+            fetcher = KiteFetcher(
+                client, settings.data, settings.kite, env.artifacts_dir / "data", say=typer.echo
+            )
+            report = fetcher.run("day" if interval == "day" else "minute", refetch=refetch)
+    except (ConfigError, KiteError, StockListError) as exc:
+        typer.echo(f"Fetch stopped: {exc}", err=True)
+        typer.echo(
+            "What is stored is kept; the same command without --refetch continues.", err=True
+        )
+        raise typer.Exit(code=1) from exc
+    typer.echo(
+        f"Done: {report.instruments} instruments, {report.bars:,} bars, "
+        f"{report.requests_stored} responses stored by this run."
+    )
+    if report.without_bars:
+        typer.echo(f"No bars at all for: {', '.join(report.without_bars)}")
 
 
 @data_app.command("check")

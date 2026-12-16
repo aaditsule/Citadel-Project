@@ -83,16 +83,20 @@ for each (instrument, interval):
         on 429 or 5xx or network error: exponential backoff with jitter, up to 5 attempts
         on 403: stop, ask for login
         on 400 "exceeds max limit": halve window, retry
+        check that every candle lies inside the window
         write raw JSON response to artifacts/data/raw/kite/…  and record in journal
-assemble windows -> dedupe on timestamp -> sort -> write Parquet
+    assemble windows -> dedupe on timestamp -> sort -> report count, first and last date
 ```
 
-- **Resumable.** The journal (`artifacts/data/raw/fetch_journal.jsonl`) records each completed window. Restarting skips them.
+- **Resumable.** The journal (`artifacts/data/raw/fetch_journal.jsonl`) records each completed window. Restarting skips them. A window whose file is missing or altered is fetched again.
+- **No price file before the freeze.** The fetch stores raw responses only. They run into the holdout period, so the Parquet files are built by `alpha data freeze`, which splits them at `splits.holdout_start` in the same step.
+- **One instrument, one day.** Kite adjusts old prices after a split or bonus, so windows fetched on different days might not fit together. An instrument left incomplete on an earlier day is fetched again from its start; complete ones are kept.
+- **Duplicates.** Exact repeats are dropped and counted. Two different candles for one timestamp stop the fetch.
 - **Raw responses kept.** Parquet files are built from the stored raw responses, so the transformation can be re-run and audited without calling the API.
 - **Error mapping.** HTTP 400 → input error; 403 → session expired; 429 → rate limited; 500/502/503/504 → transient server-side errors, retried. Any other status, a redirect, or a 200 without a candle list is an error at once. Kite's own message is kept in the 403 error, because a missing data subscription may also arrive as a 403.
 - **Rate and backoff.** Calls are spaced at least 1 / `kite.requests_per_second` apart, retries included, with no burst after an idle spell. Before retry *k* the client waits between half of and all of 2^(k−1) seconds, capped at 30. `kite.max_attempts` counts the first try.
 - **Halving.** Done inside the client: one request for a span may return several consecutive pages, each with its own dates and verbatim body, and each is journaled as its own window.
-- **One fetch, then freeze.** `alpha data freeze` splits bars at `splits.holdout_start`, writes `dev/` and `holdout/`, computes SHA-256 per file and writes `manifest.json`. After the freeze, `alpha data fetch` refuses to run without `--refetch`, and a refetch is recorded in the manifest history.
+- **One fetch, then freeze.** `alpha data freeze` splits bars at `splits.holdout_start`, writes `dev/` and `holdout/`, computes SHA-256 per file and writes `manifest.json`. After the freeze, `alpha data fetch` refuses to run without `--refetch`, and a refetch is recorded in the manifest history. `--refetch` starts a new round for that interval and keeps the old files; if it is interrupted, the plain command continues it. The manifest records the round it covers as `fetch_rounds`.
 
 ## 7. Instruments
 

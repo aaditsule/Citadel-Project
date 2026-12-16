@@ -53,6 +53,19 @@ def load_stock_list(path: Path) -> StockList    # symbols, source, retrieved, sh
 ```
 
 ```python
+# kite_fetch.py
+class KiteFetcher:
+    def __init__(self, client: KiteClient, data: DataConfig, kite: KiteConfig, data_dir: Path,
+                 *, say: Callable[[str], None])
+    def run(self, interval: Interval = "day", *, refetch: bool = False) -> FetchReport
+def read_raw_bars(raw_dir: Path, symbol: str, interval: Interval,
+                  start: date, end: date) -> RawBars          # bars, duplicates_dropped
+    # Holdout period included: for the data checks and the freeze only. RawDataError if
+    # any day was not fetched or any file was altered.
+class KiteDataSource                                          # the DataSource for Kite
+```
+
+```python
 # kite_login.py
 def login(config: KiteConfig, env: EnvSettings, *, say: Callable[[str], None]) -> KiteSession
     # The whole browser login; stores the session. KiteLoginError on any failure.
