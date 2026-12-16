@@ -11,7 +11,7 @@ This file is the single place for build status. The agent updates it at the end 
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
 | Next task | M1.7 (freeze, manifest, verify). Also open: M4.1 (backtester), M5.1 |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
-| Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; `alpha data login` and `alpha data fetch` remain owner-only steps in M1 |
+| Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily fetch was completed on 2026-12-16; `alpha data check` is the next owner step |
 
 ## Component gates
 
@@ -74,12 +74,12 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M1.1 | `DataSource` protocol, `Instrument` model, bar schema, Parquet store | Done | 2026-12-15 | T-D9 passes for daily, minute and synthetic data |
 | M1.2 | Kite HTTP client | Done | 2026-12-15 | T-D3, T-D4, T-D12 pass against hand-written responses; not yet tried against the live API |
 | M1.3 | `alpha data login` with local callback listener | Done | 2026-12-16 | Owner logged in successfully on 2026-12-16; session file written |
-| M1.4 | Instrument resolution; Nifty 100 list | Code complete; live check pending | 2026-12-16 | T-D1 passes. The real universe is resolved against Kite's own list at the owner's first fetch (M1.9) |
+| M1.4 | Instrument resolution; Nifty 100 list | Done | 2026-12-16 | T-D1 passes; all 104 instruments resolved against Kite's own list at the owner's fetch |
 | M1.5 | Windowed, journaled, resumable fetcher | Done | 2026-12-16 | T-D2, T-D5 and the full T-D12 pass offline; first live run is M1.9 |
 | M1.6 | Data checks and trading calendar | Done | 2026-12-16 | T-D6 and T-D7 pass offline; the first run on real data is part of M1.9 |
 | M1.7 | Freeze | Not started | | |
 | M1.8 | Holdout guard and token | Not started | | |
-| M1.9 | live smoke test, then full daily fetch, checks, freeze (owner) | Not started | | |
+| M1.9 | live smoke test, then full daily fetch, checks, freeze (owner) | In progress | 2026-12-16 | Daily fetch complete: 104 instruments, 375,789 bars, 416 responses (4 windows each, as planned). Next: `alpha data check`, then the freeze (needs M1.7) |
 | M1.10 | corporate-action spot-check (owner) | Not started | | |
 | M1.11 | Signal-free data builder, all three methods | Not started | | |
 | M1.12 | Minute-bar fetch | Not started | | |
@@ -270,6 +270,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-16 | M1.4, M1.9 | The owner ran `alpha data fetch`: 104 instruments, 375,789 bars, 416 responses, the planned four windows per instrument, as reported by the owner. This confirms the historical-data entitlement and the universe resolution (M1.4 done) | Owner: `alpha data check`. Then M1.7 |
 | 2026-12-16 | M1.6 | `configs/calendar/nse_holidays.csv` (2010 to 2026, from the 17 yearly circulars plus later changes), `data/calendar.py`, `data/checks.py` and `alpha data check`. Not yet run on the fetched data. Implementation choices: a bar on a closed day fails like a missing one; jumps are for review and do not fail; days wrong in every instrument are listed separately as likely calendar errors; only daily bars are checked (minute bars come with M1.12); the instrument list comes from the configuration, so no Kite session is needed | M1.7 |
 | 2026-12-16 | M1.5 | `data/kite_fetch.py` (`KiteFetcher`, journal, `read_raw_bars`, `KiteDataSource`) and the `alpha data fetch` command. Tests interrupt a 12-window fetch after every window, by crash and by expired session, and check that the resumed run stores the rest once; T-D12 now covers the whole fetch. Implementation choices: a window counts as fetched only if its file still has the recorded hash; gaps are computed from the days covered, so halved windows and changed limits are handled; `data.freeze_date` must be before today; minute bars skip futures. When Kite forces a window to be halved, a crash between the halves repeats at most one request. One new test first claimed that this never happens; the claim was wrong and the test was corrected before commit. Holdout length confirmed by the owner (Q2). Not yet run against Kite | M1.6; owner may run the fetch |
 | 2026-12-16 | M1.3 | Manual check passed: the owner ran `alpha data login` against Kite. The file is written only after Kite returns a token, and its presence, size and time were checked without opening it. The token has not yet been used for a data request | M1.5 |
