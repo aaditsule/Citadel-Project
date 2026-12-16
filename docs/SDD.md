@@ -81,7 +81,7 @@ Everything a run produces is a file under `artifacts/`. There is no database ser
 ```
 artifacts/
   data/
-    manifest.json              # files, SHA-256, row counts, fetch time, universe
+    manifest.json              # files, SHA-256, row counts, fetch time, universe, history
     checks.json                # data-check results
     corporate_actions.md       # manual spot-check record
     raw/                       # verbatim source responses, instrument master, fetch journal;

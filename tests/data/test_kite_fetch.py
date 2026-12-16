@@ -380,7 +380,8 @@ def test_refetch_replaces_everything_and_keeps_the_old_files(setup: Setup) -> No
 
 def test_frozen_data_is_not_fetched_without_refetch(setup: Setup) -> None:
     setup.fetch()
-    freeze(setup, {})
+    freeze(setup, {"day": 0})
+    assert setup.fetch("minute").requests_stored > 0  # never frozen, so not a refetch
     with pytest.raises(FetchError, match="--refetch"):
         setup.fetch()
     # An interrupted refetch goes on without the option; the next freeze closes it.

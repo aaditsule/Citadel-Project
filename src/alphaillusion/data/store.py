@@ -50,7 +50,7 @@ class HoldoutBoundaryError(ValueError):
     """Bars on or after ``splits.holdout_start`` were offered as development data."""
 
 
-def _midnight(day: date) -> pd.Timestamp:
+def midnight(day: date) -> pd.Timestamp:
     return pd.Timestamp(day.year, day.month, day.day, tz=IST)
 
 
@@ -60,7 +60,7 @@ def _check_day(value: date | None, name: str) -> None:
         raise TypeError(f"{name} must be a plain date, got {type(value).__name__}")
 
 
-def _write_parquet(bars: pd.DataFrame, path: Path) -> None:
+def write_parquet(bars: pd.DataFrame, path: Path) -> None:
     """Write to a temporary file and rename, so a crash leaves no partial file. The
     schema and compression are fixed and no pandas metadata is stored, so equal bars
     give equal bytes."""
@@ -96,13 +96,13 @@ class BarStore:
         clean = normalise_bars(bars)
         if interval == "day":
             require_daily(clean)
-        late = int((clean["ts"] >= _midnight(self.holdout_start)).sum())
+        late = int((clean["ts"] >= midnight(self.holdout_start)).sum())
         if late:
             raise HoldoutBoundaryError(
                 f"{symbol}: {late} bar(s) on or after holdout_start ({self.holdout_start}) "
                 "offered as development data"
             )
-        _write_parquet(clean, path)
+        write_parquet(clean, path)
         return path
 
     def load_bars(
@@ -133,9 +133,9 @@ class BarStore:
         stop = self.holdout_start
         if end is not None:
             stop = min(stop, end + timedelta(days=1))
-        keep = pc.field("ts") < pa.scalar(_midnight(stop), pa.timestamp("us", tz=IST))
+        keep = pc.field("ts") < pa.scalar(midnight(stop), pa.timestamp("us", tz=IST))
         if start is not None:
-            keep &= pc.field("ts") >= pa.scalar(_midnight(start), pa.timestamp("us", tz=IST))
+            keep &= pc.field("ts") >= pa.scalar(midnight(start), pa.timestamp("us", tz=IST))
         with path.open("rb") as handle:
             stored = pq.read_schema(handle)
         if not stored.equals(_ARROW_SCHEMA):

@@ -134,15 +134,85 @@ def data_check(config: ConfigOption = None) -> None:
 
 
 @data_app.command("freeze")
-def data_freeze(config: ConfigOption = None) -> None:
+def data_freeze(
+    accept_failed_checks: Annotated[
+        bool,
+        typer.Option(
+            "--accept-failed-checks", help="Freeze although a data check fails; explain each."
+        ),
+    ] = False,
+    config: ConfigOption = None,
+) -> None:
     """Split dev/holdout, write hash manifest."""
-    _not_implemented("M1.7")
+    from alphaillusion.config import ConfigError, load_config
+    from alphaillusion.data import store
+    from alphaillusion.data.calendar import CalendarError
+    from alphaillusion.data.checks import write_report
+    from alphaillusion.data.freeze import FreezeError, freeze_data
+    from alphaillusion.data.kite import KiteError
+    from alphaillusion.data.manifest import ManifestError, manifest_hash
+    from alphaillusion.data.universe import StockListError
+
+    try:
+        settings = load_config(config if config is not None else BASE_CONFIG)
+        target = store.default_store()
+        if settings.splits.holdout_start != target.holdout_start:
+            raise FreezeError(f"splits.holdout_start must be the one of {BASE_CONFIG}")
+        manifest, report = freeze_data(
+            settings.data, target, accept_failed_checks=accept_failed_checks
+        )
+    except (
+        ConfigError,
+        CalendarError,
+        FreezeError,
+        KiteError,
+        ManifestError,
+        StockListError,
+    ) as exc:
+        typer.echo(f"Not frozen: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    data_dir = target.artifacts_dir / "data"
+    write_report(report, data_dir)
+    dev = sum(i.dev_bars for i in manifest.instruments)
+    holdout = sum(i.holdout_bars for i in manifest.instruments)
+    typer.echo(
+        f"Frozen: {len(manifest.instruments)} instruments, {dev:,} development bars, "
+        f"{holdout:,} holdout bars from {manifest.holdout_start}."
+    )
+    if not manifest.checks_passed:
+        typer.echo("Some data checks fail; the manifest says so.")
+    if manifest.history:
+        typer.echo(f"This replaces an earlier freeze ({len(manifest.history)} in the history).")
+    typer.echo(f"Manifest SHA-256: {manifest_hash(data_dir)}")
 
 
 @data_app.command("verify")
-def data_verify(config: ConfigOption = None) -> None:
-    """Recompute and compare hashes."""
-    _not_implemented("M1.7")
+def data_verify() -> None:
+    """Recompute and compare hashes; the holdout boundary is that of configs/base.yaml."""
+    from alphaillusion.config import ConfigError
+    from alphaillusion.data import store
+    from alphaillusion.data.manifest import (
+        ManifestError,
+        load_manifest,
+        manifest_hash,
+        verify_manifest,
+    )
+
+    try:
+        target = store.default_store()
+        data_dir = target.artifacts_dir / "data"
+        mismatches = verify_manifest(data_dir, target.holdout_start)
+        count = len(load_manifest(data_dir).files)
+        digest = manifest_hash(data_dir)
+    except (ConfigError, ManifestError) as exc:
+        typer.echo(f"Not verified: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    for mismatch in mismatches:
+        typer.echo(f"{mismatch.problem}: {mismatch.path}")
+    if mismatches:
+        typer.echo(f"Not verified: {len(mismatches)} problems.")
+        raise typer.Exit(code=1)
+    typer.echo(f"Verified: {count} files. Manifest SHA-256: {digest}")
 
 
 # -------------------------------------------------------------------------- synth

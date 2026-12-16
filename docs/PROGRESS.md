@@ -9,9 +9,9 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M1.7 (freeze, manifest, verify). Also open: M4.1 (backtester), M5.1 |
+| Next task | M1.8 (holdout guard and token). Also open: M1.11, M4.1 (backtester), M5.1 |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
-| Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily fetch was completed on 2026-12-16; `alpha data check` is the next owner step |
+| Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily fetch was completed on 2026-12-16; next owner steps: `alpha data check`, then `alpha data freeze` and `alpha data verify` |
 
 ## Component gates
 
@@ -77,9 +77,9 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M1.4 | Instrument resolution; Nifty 100 list | Done | 2026-12-16 | T-D1 passes; all 104 instruments resolved against Kite's own list at the owner's fetch |
 | M1.5 | Windowed, journaled, resumable fetcher | Done | 2026-12-16 | T-D2, T-D5 and the full T-D12 pass offline; first live run is M1.9 |
 | M1.6 | Data checks and trading calendar | Done | 2026-12-16 | T-D6 and T-D7 pass offline; the first run on real data is part of M1.9 |
-| M1.7 | Freeze | Not started | | |
+| M1.7 | Freeze, manifest, verify | Done | 2026-12-16 | T-D8 and T-D11 pass on made-up data; the real freeze is the owner's step in M1.9 |
 | M1.8 | Holdout guard and token | Not started | | |
-| M1.9 | live smoke test, then full daily fetch, checks, freeze (owner) | In progress | 2026-12-16 | Daily fetch complete: 104 instruments, 375,789 bars, 416 responses (4 windows each, as planned). Next: `alpha data check`, then the freeze (needs M1.7) |
+| M1.9 | live smoke test, then full daily fetch, checks, freeze (owner) | In progress | 2026-12-16 | Daily fetch complete: 104 instruments, 375,789 bars, 416 responses (4 windows each, as planned). Next: `alpha data check`, then `alpha data freeze` and `alpha data verify` |
 | M1.10 | corporate-action spot-check (owner) | Not started | | |
 | M1.11 | Signal-free data builder, all three methods | Not started | | |
 | M1.12 | Minute-bar fetch | Not started | | |
@@ -263,6 +263,8 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-16 | NSE's yearly holiday circulars are not the final word: eight closures were added later (elections, 22 January 2024 and others) and Bakri Id 2023 moved by a day. Moharram 2013 is 14 November in the circular and 15 November in one public calendar package. No source was found for special Saturday sessions before 2015 | `configs/calendar/nse_holidays.csv` | Later changes are in the file with their own sources. The open points show up in `alpha data check` as days missing or unexpected in every instrument |
 | 2026-12-16 | `API.md` had `run_checks(symbols)` read its configuration by itself, and `BROKER_Zerodha.md` §9 did not say how special sessions are treated or what the report may show about the holdout | `API.md` §1.1, `BROKER_Zerodha.md` §9, `CONFIG.md` | Configuration is passed in; special sessions are noted, never required; the report has dates and counts only, and no jump sizes on or after `holdout_start` |
 | 2026-12-16 | **Holdout exposure, minor.** While looking for NSE's calendar files the agent downloaded NSE's public index file for 2024-12-02 and displayed its first 200 characters, which included that day's Nifty 50 open and high. That day is in the holdout | — | One index, one day; nothing was derived from it and no choice depended on it. No price files will be downloaded for such lookups. To be mentioned if the paper describes how the holdout was protected |
+| 2026-12-16 | The fetcher took any manifest as covering every interval, so after a daily-only freeze the first minute fetch (M1.12) would have needed `--refetch` | `BROKER_Zerodha.md` §6 | An interval counts as frozen only if the manifest lists it. A test that had an empty `fetch_rounds` stand for a daily freeze now names the interval |
+| 2026-12-16 | `API.md` gave the manifest functions without arguments and no freeze function, and no document said whether failed checks block the freeze | `API.md` §1.1, `BROKER_Zerodha.md` §6 | They block it unless accepted explicitly, and the manifest records it. This follows the rule that every failure needs a written explanation |
 
 ## Work log
 
@@ -270,6 +272,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-16 | M1.7 | `data/manifest.py`, `data/freeze.py`, `alpha data freeze` and `alpha data verify`. T-D8 changes one byte at the start, middle and end of every listed file. Not run on the real data. Implementation choices: the manifest has no freeze time, so the same data gives the same hash; an interrupted freeze is completed by running it again; the command refuses a `holdout_start` other than the one in `configs/base.yaml`; files of instruments no longer in the universe are deleted; daily bars only until M1.12 | Owner: check, freeze, verify. Then M1.8 |
 | 2026-12-16 | M1.4, M1.9 | The owner ran `alpha data fetch`: 104 instruments, 375,789 bars, 416 responses, the planned four windows per instrument, as reported by the owner. This confirms the historical-data entitlement and the universe resolution (M1.4 done) | Owner: `alpha data check`. Then M1.7 |
 | 2026-12-16 | M1.6 | `configs/calendar/nse_holidays.csv` (2010 to 2026, from the 17 yearly circulars plus later changes), `data/calendar.py`, `data/checks.py` and `alpha data check`. Not yet run on the fetched data. Implementation choices: a bar on a closed day fails like a missing one; jumps are for review and do not fail; days wrong in every instrument are listed separately as likely calendar errors; only daily bars are checked (minute bars come with M1.12); the instrument list comes from the configuration, so no Kite session is needed | M1.7 |
 | 2026-12-16 | M1.5 | `data/kite_fetch.py` (`KiteFetcher`, journal, `read_raw_bars`, `KiteDataSource`) and the `alpha data fetch` command. Tests interrupt a 12-window fetch after every window, by crash and by expired session, and check that the resumed run stores the rest once; T-D12 now covers the whole fetch. Implementation choices: a window counts as fetched only if its file still has the recorded hash; gaps are computed from the days covered, so halved windows and changed limits are handled; `data.freeze_date` must be before today; minute bars skip futures. When Kite forces a window to be halved, a crash between the halves repeats at most one request. One new test first claimed that this never happens; the claim was wrong and the test was corrected before commit. Holdout length confirmed by the owner (Q2). Not yet run against Kite | M1.6; owner may run the fetch |

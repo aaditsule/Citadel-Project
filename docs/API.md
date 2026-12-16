@@ -95,9 +95,19 @@ def default_store() -> BarStore
 def load_bars_with_holdout(symbol: str, interval: Interval, token: HoldoutToken) -> pd.DataFrame
 
 # manifest.py
-def write_manifest() -> Manifest
-def verify_manifest() -> list[ManifestMismatch]      # empty list = verified
-def manifest_hash() -> str
+def load_manifest(data_dir: Path) -> Manifest        # ManifestError if absent or damaged
+def verify_manifest(data_dir: Path, holdout_start: date) -> list[ManifestMismatch]
+    # Empty list = verified. Each mismatch has a path and a problem: "missing", "changed",
+    # "unlisted", or "holdout_start" (frozen with another boundary than the one in use).
+def manifest_hash(data_dir: Path) -> str             # SHA-256 of manifest.json itself
+# Manifest: source, start, freeze_date, holdout_start, fetched_from, fetched_to, fetch_rounds,
+# checks_passed, universe, instruments (first, last, dev_bars, holdout_bars), files (path,
+# sha256, rows), history. Dates, counts and hashes only.
+
+# freeze.py
+def freeze_data(data: DataConfig, store: BarStore, *,
+                accept_failed_checks: bool = False) -> tuple[Manifest, CheckReport]
+    # FreezeError if the holdout ledger exists, or if a data check fails and is not accepted.
 
 # calendar.py
 @dataclass(frozen=True)
@@ -521,8 +531,8 @@ Entry point `alpha`. Every command accepts `--config` where relevant and exits n
 | `alpha data login` | Kite browser login; stores the day's access token |
 | `alpha data fetch [--interval day|minute] [--refetch]` | Fetch bars; resumable |
 | `alpha data check` | Run data checks on the fetched daily bars and write `checks.json`; exit code 1 if a check fails |
-| `alpha data freeze` | Split dev/holdout, write hash manifest |
-| `alpha data verify` | Recompute and compare hashes |
+| `alpha data freeze [--accept-failed-checks]` | Run the data checks, split dev/holdout, write the hash manifest; refuses on a failed check unless told to accept it |
+| `alpha data verify` | Recompute and compare hashes; print the manifest's own hash |
 | `alpha synth build` | Build signal-free datasets |
 | `alpha spec validate <file>` | Validate a spec; print hash and complexity |
 | `alpha spec export-schema` | Write `schemas/strategy_spec.v1.json` |

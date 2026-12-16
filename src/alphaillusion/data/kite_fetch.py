@@ -363,14 +363,15 @@ class KiteFetcher:
         return start, self._data.freeze_date
 
     def _is_frozen(self, journal: Journal, interval: Interval) -> bool:
-        """Whether the freeze covers the latest fetch round. After ``--refetch`` it does
-        not, so an interrupted refetch continues without the option."""
+        """Whether the freeze covers the interval's latest fetch round. After
+        ``--refetch`` it does not, so an interrupted refetch continues without the
+        option; nor does it for an interval that was never frozen."""
         try:
             manifest = json.loads((self._data_dir / "manifest.json").read_bytes())
         except FileNotFoundError:
             return False
-        frozen = manifest.get("fetch_rounds", {}).get(interval, 0)
-        return bool(journal.rounds.get(interval, 0) <= frozen)
+        frozen = manifest["fetch_rounds"].get(interval)
+        return frozen is not None and bool(journal.rounds.get(interval, 0) <= frozen)
 
     def _instruments(self, today: date) -> list[Instrument]:
         """The universe from the day's instrument list, downloaded once a day. It is kept

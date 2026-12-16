@@ -1,0 +1,152 @@
+"""The freeze: raw responses become Parquet files, split at ``splits.holdout_start``
+(docs/BROKER_Zerodha.md section 6, docs/SDD.md section 11).
+
+Everything that can fail does so before the first file is written, and the manifest is
+written last. If a freeze is interrupted, `verify_manifest` reports it and running the
+freeze again completes it.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+
+from alphaillusion.config.models import DataConfig, InstrumentClass, Interval
+from alphaillusion.data.bars import check_symbol, require_daily
+from alphaillusion.data.checks import CheckReport, run_checks, universe_symbols
+from alphaillusion.data.kite_fetch import Journal, JournalEntry, read_raw_bars
+from alphaillusion.data.manifest import (
+    MANIFEST_NAME,
+    EarlierFreeze,
+    FrozenFile,
+    FrozenInstrument,
+    FrozenUniverse,
+    Manifest,
+    file_sha256,
+    load_manifest,
+    manifest_hash,
+    stored_bar_files,
+    write_manifest,
+)
+from alphaillusion.data.store import BarStore, midnight, write_parquet
+from alphaillusion.data.universe import load_stock_list
+
+LEDGER_NAME = "holdout_ledger.json"
+INTERVAL: Interval = "day"
+"""Minute bars are added with their fetch (M1.12)."""
+
+
+class FreezeError(ValueError):
+    """The data may not be frozen as it is."""
+
+
+def freeze_data(
+    data: DataConfig, store: BarStore, *, accept_failed_checks: bool = False
+) -> tuple[Manifest, CheckReport]:
+    """Write the development and holdout files of the whole universe and the manifest.
+
+    Refuses once the holdout has been used, and when a data check fails unless
+    ``accept_failed_checks``. Freezing unchanged data again changes nothing."""
+    if (store.artifacts_dir / LEDGER_NAME).exists():
+        raise FreezeError(
+            f"{LEDGER_NAME} exists: the holdout has been used, so the data can no longer change"
+        )
+    data_dir = store.artifacts_dir / "data"
+    earlier = load_manifest(data_dir) if (data_dir / MANIFEST_NAME).exists() else None
+    report = run_checks(data, data_dir, store.holdout_start)
+    if not report.passed and not accept_failed_checks:
+        raise FreezeError(
+            "data checks fail: see `alpha data check`. Once every failure has a written "
+            "explanation, freeze with --accept-failed-checks"
+        )
+
+    raw_dir = data_dir / "raw"
+    journal = Journal(raw_dir)
+    used: list[JournalEntry] = []
+    instruments: list[tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]] = []
+    for symbol, kind in universe_symbols(data.universe):
+        bars = read_raw_bars(raw_dir, symbol, INTERVAL, data.start, data.freeze_date).bars
+        require_daily(bars)
+        used += journal.entries(symbol, INTERVAL)
+        instruments.append(_split(bars, check_symbol(symbol), kind, store))
+
+    files = [FrozenFile(path=f"raw/{e.file}", sha256=e.sha256, rows=e.rows) for e in used]
+    for path in raw_dir.glob("instruments_*.csv"):
+        files.append(FrozenFile(path=f"raw/{path.name}", sha256=file_sha256(path)))
+    for frozen, dev, holdout in instruments:
+        dev_path = store.write_dev_bars(frozen.symbol, INTERVAL, dev)
+        holdout_path = data_dir / "holdout" / INTERVAL / f"{frozen.symbol}.parquet"
+        write_parquet(holdout, holdout_path)
+        files += [
+            _entry(dev_path, data_dir, len(dev)),
+            _entry(holdout_path, data_dir, len(holdout)),
+        ]
+    files.sort(key=lambda f: f.path)
+    # Left over from an earlier freeze with another universe.
+    for extra in stored_bar_files(data_dir) - {f.path for f in files}:
+        (data_dir / extra).unlink()
+
+    times = [entry.fetched_at for entry in used]
+    manifest = Manifest(
+        source="kite",
+        start=data.start,
+        freeze_date=data.freeze_date,
+        holdout_start=store.holdout_start,
+        fetched_from=min(times),
+        fetched_to=max(times),
+        fetch_rounds={INTERVAL: journal.rounds.get(INTERVAL, 0)},
+        checks_passed=report.passed,
+        universe=_universe(data),
+        instruments=[frozen for frozen, _, _ in instruments],
+        files=files,
+        history=earlier.history if earlier else [],
+    )
+    if earlier is not None and manifest != earlier:
+        replaced = EarlierFreeze(
+            manifest_sha256=manifest_hash(data_dir),
+            holdout_start=earlier.holdout_start,
+            freeze_date=earlier.freeze_date,
+            fetch_rounds=earlier.fetch_rounds,
+            fetched_to=earlier.fetched_to,
+        )
+        manifest = manifest.model_copy(update={"history": [*earlier.history, replaced]})
+    write_manifest(manifest, data_dir)
+    return manifest, report
+
+
+def _split(
+    bars: pd.DataFrame, symbol: str, kind: InstrumentClass, store: BarStore
+) -> tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]:
+    late = bars["ts"] >= midnight(store.holdout_start)
+    dev, holdout = bars[~late], bars[late]
+    days = bars["ts"].dt.date
+    frozen = FrozenInstrument(
+        symbol=symbol,
+        kind=kind,
+        interval=INTERVAL,
+        first=days.iloc[0] if len(days) else None,
+        last=days.iloc[-1] if len(days) else None,
+        dev_bars=len(dev),
+        holdout_bars=len(holdout),
+    )
+    return frozen, dev, holdout
+
+
+def _entry(path: Path, data_dir: Path, rows: int) -> FrozenFile:
+    return FrozenFile(
+        path=path.relative_to(data_dir).as_posix(), sha256=file_sha256(path), rows=rows
+    )
+
+
+def _universe(data: DataConfig) -> FrozenUniverse:
+    assert data.universe.stocks_file is not None  # filled by DataConfig
+    stocks = load_stock_list(Path(data.universe.stocks_file))
+    return FrozenUniverse(
+        indices=list(data.universe.indices),
+        stocks=list(stocks.symbols),
+        futures=list(data.universe.futures),
+        stocks_source=stocks.source,
+        stocks_retrieved=stocks.retrieved,
+        stocks_sha256=stocks.sha256,
+    )
