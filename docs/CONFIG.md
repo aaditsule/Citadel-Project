@@ -284,7 +284,7 @@ grid:
     max_holding_days: [null, 20]
 ```
 
-Size (D23): 2,327 base combinations × 6 risk overlays = 13,962 strategies; the pool is a seeded random draw of `target_size` from them. T-G1 asserts the full-grid count. If `target_size` is later raised above the full grid, ranges are widened in config and the change noted in `DECISIONS.md`. Equal-N comparison in E3 subsamples the larger pool to the smaller.
+Size (D23): 2,327 base combinations × 6 risk overlays = 13,962 strategies; the pool is a seeded random draw of `target_size` from them. Combinations that are not valid specs are left out before the draw and counted in `pool.json`; the documented grid has none. T-G1 asserts the full-grid count. If `target_size` is later raised above the full grid, ranges are widened in config and the change noted in `DECISIONS.md`. Equal-N comparison in E3 subsamples the larger pool to the smaller.
 
 ## 8. `api` and `web`
 

@@ -255,9 +255,14 @@ class CostModel:                                     # one profile, one market s
 ### 1.5 Generators (`alphaillusion.generators`)
 
 ```python
-def generate_grid_pool(cfg: GridConfig) -> str                 # returns pool_id
+def generate_grid_pool(cfg: GridConfig, *, artifacts_dir: Path | None = None) -> str
+    # Returns pool_id. A complete pool is left alone. Raises PoolError if the grid is
+    # smaller than target_size.
+def grid_pool_id(cfg: GridConfig) -> str                       # without building it
 def generate_llm_pool(cfg: LLMConfig, resume: bool = True) -> str
-def load_pool(pool_id: str, valid_only: bool = True) -> pd.DataFrame
+def load_pool(pool_id: str, valid_only: bool = True, *,
+              artifacts_dir: Path | None = None) -> pd.DataFrame
+    # Columns of SDD 5.2. Raises PoolError if the pool is missing or changed since built.
 
 class LLMProvider(Protocol):
     name: str
@@ -599,7 +604,7 @@ Entry point `alpha`. Every command accepts `--config` where relevant and exits n
 | `alpha synth build` | Build signal-free datasets |
 | `alpha spec validate <file>` | Validate a spec; print hash and complexity |
 | `alpha spec export-schema` | Write `schemas/strategy_spec.v1.json` |
-| `alpha gen grid` | Build the grid pool |
+| `alpha gen grid` | Build the grid pool from `configs/grid.yaml`; prints its ID. A complete pool is left alone |
 | `alpha gen probe` | One call per model and temperature to confirm settings are accepted |
 | `alpha gen llm [--dry-run]` | Build or resume the LLM pool; `--dry-run` prints the plan and cost estimate |
 | `alpha run <experiment.yaml> [--force]` | Run a development experiment |

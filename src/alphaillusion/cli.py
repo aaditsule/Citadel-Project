@@ -12,6 +12,7 @@ from typing import Annotated, NoReturn
 import typer
 
 BASE_CONFIG = Path("configs/base.yaml")
+GRID_CONFIG = Path("configs/grid.yaml")
 
 ConfigOption = Annotated[
     Path | None, typer.Option("--config", help="Config file; defaults to the command's own.")
@@ -285,7 +286,19 @@ def spec_export_schema(
 @gen_app.command("grid")
 def gen_grid(config: ConfigOption = None) -> None:
     """Build the grid pool."""
-    _not_implemented("M5.1")
+    from alphaillusion.config import ConfigError, load_config
+    from alphaillusion.generators import generate_grid_pool, load_pool
+
+    try:
+        grid = load_config(config if config is not None else GRID_CONFIG).grid
+        if grid is None:
+            raise ConfigError("the config has no grid section")
+        pool_id = generate_grid_pool(grid)
+        size = len(load_pool(pool_id))
+    except (ConfigError, OSError, ValueError) as exc:
+        typer.echo(f"Not built: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"{pool_id}  {size:,} strategies drawn from {grid.full_size():,} combinations")
 
 
 @gen_app.command("probe")

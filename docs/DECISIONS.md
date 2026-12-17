@@ -61,7 +61,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D53 | Position rules left open | Proposed 2026-12-17; confirmed 2026-12-17 | Two entries at once cancel; status is decided in sample; details below |
 | D54 | Flips | Decided 2026-12-17 | A position may be reversed at one open |
 | D56 | Trading rules of the grid families | Decided 2026-12-17 | Textbook rules, long only; table in `STRATEGY_SPEC.md` §8 |
-| D57 | Details of `param_sensitivity` | Proposed 2026-12-17 | `ddof = 1`; a variant without trades counts as Sharpe 0; inapplicable variants left out |
+| D57 | Details of `param_sensitivity` | Proposed 2026-12-17; confirmed 2026-12-17 | `ddof = 1`; a variant without trades counts as Sharpe 0; inapplicable variants left out |
 | D55 | Roll cost and what the costs leave out | Proposed 2026-12-17; confirmed 2026-12-17 | Monthly roll cost spread over 21 trading days; today's rates for all years; futures premium not charged, stated |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
@@ -425,6 +425,8 @@ Confirmed by the owner on 2026-12-17, before any grid result existed. The docume
 ## Proposed 2026-12-17 — parameter sensitivity
 
 ### D57 — Details of `param_sensitivity`
+Confirmed by the owner on 2026-12-17.
+
 `SDD.md` §6.4 defines it as the standard deviation of the in-sample Sharpe ratio across the perturbed variants and leaves some cases open. **Proposal:**
 
 1. The sample standard deviation (`ddof = 1`), as for volatility (D37). The strategy itself is not one of the variants.

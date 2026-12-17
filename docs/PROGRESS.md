@@ -8,8 +8,8 @@ This file is the single place for build status. The agent updates it at the end 
 
 | Item | State |
 | --- | --- |
-| Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M5.1 (grid generator) |
+| Phase | Stage 2: M0, M2, M3 and M4 complete; M1 complete except M1.12, which waits for the robustness work; M5 is next |
+| Next task | M5.2 (provider interface, `ReplayProvider`, call log). On the way to the first figure: M6.1 |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
 | Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily data was frozen and verified on 2026-12-17. Enter the manifest hash in `PREREGISTRATION.md` §3 when it is finalised, and the stocks left out of E-H in §2 (D47). Answer Q9 before M6.8 |
 
@@ -19,10 +19,10 @@ Gates are defined in `TESTING.md` §4.
 
 | Component | Milestone | Gate passed |
 | --- | --- | --- |
-| Data layer | M1 | No |
-| Strategy spec | M2 | No |
+| Data layer | M1 | Yes, 2026-12-17 (minute bars, M1.12, are not part of the gate) |
+| Strategy spec | M2 | No: recorded LLM outputs need M11.1 |
 | Metrics | M3 | Yes, 2026-12-15 (T-M1…M14 pass) |
-| Backtester | M4 | No |
+| Backtester | M4 | Yes, 2026-12-17 (T-B1…B15 pass) |
 | Generators | M5 | No |
 | Experiment runner | M6 | No |
 | Detector | M7 | No |
@@ -116,13 +116,13 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M4.5 | Return calculation with next-open fills | Done | 2026-12-17 | T-B1, T-B2, T-B14 and T-B15 pass; so do the parts of T-B9 and T-B12 left open by M4.3 and M4.4 |
 | M4.6 | `run_many` with indicator cache and multiprocessing | Done | 2026-12-17 | T-B10 passes. 10,000 grid trials on one instrument in 8.4 s in one process (NFR-4 target: 10 minutes) |
 | M4.7 | vectorbt cross-check harness | Done | 2026-12-17 | T-B7 passes, on the whole grid too. M5.1 should point the test at the generator's own specs |
-| M4.8 | Parameter-sensitivity computation | Done | 2026-12-17 | Unit tests pass, on specs whose variants are written out. D57 to be confirmed |
+| M4.8 | Parameter-sensitivity computation | Done | 2026-12-17 | Unit tests pass, on specs whose variants are written out. D57 confirmed |
 
 ### M5 — Generators (FR-S2…S5)
 
 | Task | Summary | Status | Date | Notes |
 | --- | --- | --- | --- | --- |
-| M5.1 | Grid generator for all families | Not started | | |
+| M5.1 | Grid generator for all families | Done | 2026-12-17 | T-G1 and T-S6 pass. Pool built: `grid-main-c7c74e2525`, 9,000 strategies |
 | M5.2 | Provider interface, `ReplayProvider`, call log | Not started | | |
 | M5.3 | Anthropic, OpenAI and Google adapters | Not started | | |
 | M5.4 | Planner, resume, budget guard, concurrency | Not started | | |
@@ -242,7 +242,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Q24 | Confirm D53, the remaining position rules? Suggested: yes. Better before M4.5 | 2026-12-17 | Confirmed 2026-12-17 |
 | Q25 | Confirm D55: the roll cost spread over the days held, today's rates for all years, and the futures premium left out and stated? Suggested: yes. Better before M4.5 | 2026-12-17 | Confirmed 2026-12-17 |
 | Q26 | What exactly are the trading rules of the eight grid families? Suggested: long only; crosses for `sma_cross`, `ema_cross` and `macd_cross`; close above / below its SMA; RSI below entry / above exit; close below the lower band / above the middle band; close above the highest high / below the lowest low; ROC above / below the same threshold. Needed before M5.1 | 2026-12-17 | Agreed 2026-12-17, as suggested (D56) |
-| Q27 | Confirm D57, the details of `param_sensitivity`, above all that a variant without trades counts as Sharpe 0? Suggested: yes. Needed before M6.4 | 2026-12-17 | Open |
+| Q27 | Confirm D57, the details of `param_sensitivity`, above all that a variant without trades counts as Sharpe 0? Suggested: yes. Needed before M6.4 | 2026-12-17 | Confirmed 2026-12-17 |
 
 ## Discoveries and deviations
 
@@ -313,6 +313,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-17 | M5.1 | `generators/grid.py` (families, full grid, draw) and `generators/pool.py` (pool files, `load_pool`, used by the LLM pools too); `alpha gen grid`. All 13,962 strategies are valid and distinct. The rules are tested against specs written by hand, and the grid strategy by strategy against the second version written for vectorbt (T-B7). Implementation choices: the pool ID covers the expanded values, so order and notation in the YAML do not matter; the draw's seed is derived from `grid.seed`; no build time is stored. D57 confirmed; gates of M1 and M4 recorded | M5.2 or M6.1 |
 | 2026-12-17 | M4.8 | `backtest/sensitivity.py`: `param_sensitivities`, many specs at once with shared indicators, on bars cut off at the end of the in-sample window. Tests write the variants out by hand. About 11 ms per grid strategy. D56 recorded (grid rules), D57 proposed | Owner: Q27. Then M5.1 |
 | 2026-12-17 | M4.7 | `tests/helpers/vbt_reference.py` and `tests/backtest/test_vectorbt.py`. All 13,962 grid strategies agree with vectorbt on made-up bars in both windows: positions, trades, total return with and without a flat fee. Take-profit and long/short are checked on samples. Ten bugs planted in the backtester: nine caught; the tenth, an entry and an exit on the same bar, cannot occur in these families and is covered by `test_positions.py`. New development dependency `vectorbt` 1.2.2 (D7), which brings Numba, plotly and others; nothing in `src/` uses it. It takes some seconds to load and to compile, about a minute the first time on a machine | M4.8. Owner: Q26, before M5.1 |
 | 2026-12-17 | M4.6 | `run_many`, and `backtest/market.py`: `Market`, which holds one instrument's prices, indicators, windows and benchmark returns, each computed once. `run_backtest` uses it too, so there is one code path. The cache key is the canonical definition of an indicator (`indicator_key`, D36). `sma` no longer computes a deviation it does not need. Checked once against the previous commit on 1,000 grid strategies: all results identical to the last bit. Implementation choices: processes are started with `spawn` on every system; the cache has no limit and lives for one batch. No Numba, no new dependency | M4.7 |

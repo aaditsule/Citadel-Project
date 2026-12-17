@@ -19,7 +19,8 @@ from alphaillusion.backtest import CostModel, run_many
 from alphaillusion.backtest.engine import strategy_returns
 from alphaillusion.config import load_config
 from alphaillusion.config.models import Era, SegmentCosts, SideRates, expand_values
-from alphaillusion.spec import StrategySpec, parse_and_validate
+from alphaillusion.generators.grid import full_grid
+from alphaillusion.spec import StrategySpec, parse_and_validate, spec_hash
 from helpers.bars import random_bars
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -140,6 +141,15 @@ def compare(ref: ModuleType, cases: list[Any]) -> Counter[str]:
                     assert np.log(growth) - ours > 10 * allowed, case
             offset += length
     return seen
+
+
+def test_the_cases_are_the_generator_s_grid(ref: ModuleType) -> None:
+    """The rules are written here a second time; the strategies must be the same ones."""
+    config = load_config(ROOT / "configs" / "grid.yaml").grid
+    assert config is not None
+    ours = [spec_hash(parsed(ref.our_spec(case))) for case in grid(ref)]
+    generated = [spec_hash(spec) for spec in full_grid(config) if spec is not None]
+    assert ours == generated
 
 
 def test_a_sample_of_every_family(ref: ModuleType) -> None:  # T-B7

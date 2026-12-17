@@ -126,6 +126,8 @@ Timestamps are strictly increasing. Reading and writing enforce this structure o
 
 `pool_id`, `item_id`, `generator` (`grid`/`llm`/`llm_code`), `provider`, `model`, `prompt_id`, `prompt_style` (`plain`/`guardrailed`), `temperature`, `sample_seed`, `call_id`, `valid` (bool), `invalid_reasons` (list), `spec_json`, `spec_hash`, `n_params`, `n_indicators`, `n_conditions`, `depth`, `created_at`.
 
+For a grid pool the columns from `provider` to `call_id` and `created_at` are null: `created_at` is the time of an LLM's answer, and a build time would make equal pools differ. `item_id` is the item's place in the full grid (`g000000` on), which does not depend on the draw. `spec_json` is the spec as generated, with its name. `pool.json` is written last and holds the SHA-256 of `strategies.parquet`; loading a pool checks it.
+
 ### 5.3 Trial log (`trials.parquet`)
 
 One row per trial. Written before any selection or filtering.
