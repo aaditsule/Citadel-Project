@@ -75,6 +75,7 @@ The Kite access token is short-lived and is stored in `artifacts/.kite_session.j
 | `data.checks.max_missing_days` | `0` | Per instrument, against the trading calendar |
 | `data.checks.allow_zero_volume` | `[indices]` | Classes exempt from the zero-volume check |
 | `data.calendar_file` | `configs/calendar/nse_holidays.csv` | Weekdays without trading (`closed`) and special sessions (`session`), each with its source; a `# covers:` line gives the complete range |
+| `data.listed_from` | `{MAZDOCK: 2020-10-12}` | First trading day of an instrument for which the source has earlier rows; those rows are left out by the data checks and the freeze (D43) |
 
 ### `kite`
 

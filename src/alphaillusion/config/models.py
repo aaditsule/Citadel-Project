@@ -88,6 +88,8 @@ class DataConfig(_Model):
     universe: UniverseConfig = Field(default_factory=UniverseConfig)
     checks: DataChecksConfig = Field(default_factory=DataChecksConfig)
     calendar_file: str = "configs/calendar/nse_holidays.csv"
+    listed_from: dict[str, date] = {"MAZDOCK": date(2020, 10, 12)}
+    """First trading day of an instrument for which the source has earlier rows (D43)."""
 
     @model_validator(mode="after")
     def _check(self) -> Self:

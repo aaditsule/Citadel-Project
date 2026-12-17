@@ -137,7 +137,8 @@ An instrument without exactly one match in the master stops the fetch, with ever
 3. **Zero volume:** no zero-volume bars for stocks and futures.
 4. **OHLC consistency:** `low ≤ open ≤ high`, `low ≤ close ≤ high`, all prices > 0.
 5. **Jumps:** flag absolute daily returns above 20% for manual review against corporate actions. A flag is not a failure.
-6. **Coverage:** first and last date per instrument, recorded in the manifest.
+6. **Rows before a listing:** left out where `data.listed_from` gives the listing date (D43), noted in the report and counted in the manifest. The raw responses keep them.
+7. **Coverage:** first and last date per instrument, recorded in the manifest.
 
 A day that is missing or unexpected in every instrument points at the calendar (`configs/calendar/nse_holidays.csv`), not at the data, and is listed separately. Correct the calendar only with a source for the day.
 

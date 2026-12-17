@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from alphaillusion.config.models import DataConfig, InstrumentClass, UniverseConfig
 from alphaillusion.data.calendar import TradingCalendar, load_calendar
-from alphaillusion.data.kite_fetch import read_raw_bars
+from alphaillusion.data.kite_fetch import RawBars, read_raw_bars
 from alphaillusion.data.kite_format import FUTURE_SUFFIX
 from alphaillusion.data.universe import load_stock_list
 
@@ -35,6 +35,7 @@ CheckName = Literal[
     "ohlc",
     "jumps",
     "special_sessions",
+    "before_listing",
 ]
 Outcome = Literal["fail", "review", "note"]
 """``fail`` needs a repair or a written explanation, ``review`` a look by a person,
@@ -48,6 +49,7 @@ _OUTCOME: dict[CheckName, Outcome] = {
     "ohlc": "fail",
     "jumps": "review",
     "special_sessions": "note",
+    "before_listing": "note",
 }
 
 
@@ -99,11 +101,12 @@ def check_bars(
     max_missing_days: int = 0,
     allow_zero_volume: Iterable[InstrumentClass] = ("indices",),
     repeats_dropped: int = 0,
+    before_listing: Sequence[date] = (),
 ) -> InstrumentChecks:
     """Check the daily bars of one instrument. ``bars`` has the columns of SDD 5.1 in
     time order; repeated timestamps are allowed and reported. Days are expected from
-    the first bar to ``end``. ``repeats_dropped`` counts exact repeats that were
-    removed before."""
+    the first bar to ``end``. ``repeats_dropped`` counts exact repeats, and
+    ``before_listing`` gives the days of pre-listing bars, that were removed before."""
     if bars.empty:
         finding = Finding(check="no_bars", outcome="fail", days=[])
         return InstrumentChecks(
@@ -126,6 +129,7 @@ def check_bars(
         found("missing_days", missing)
     found("unexpected_days", (d for d in present if calendar.kind(d) == "closed"))
     found("special_sessions", (d for d in present if calendar.kind(d) == "session"))
+    found("before_listing", before_listing)
     repeated = list(day[bars["ts"].duplicated()])
     if repeated or repeats_dropped:
         dropped = [f"{repeats_dropped} exact repeats were dropped"] if repeats_dropped else []
@@ -187,6 +191,21 @@ def universe_symbols(universe: UniverseConfig) -> list[tuple[str, InstrumentClas
     ]
 
 
+def read_instrument_bars(
+    data: DataConfig, data_dir: Path, symbol: str
+) -> tuple[RawBars, list[date]]:
+    """The daily bars to check and freeze, and the days of the bars left out because they
+    lie before ``data.listed_from`` (D43). Holdout period included, as in
+    `read_raw_bars`; the raw responses are not changed."""
+    raw = read_raw_bars(data_dir / "raw", symbol, "day", data.start, data.freeze_date)
+    listed = data.listed_from.get(symbol)
+    if listed is None:
+        return raw, []
+    early = raw.bars["ts"].dt.date < listed
+    kept = RawBars(raw.bars[~early].reset_index(drop=True), raw.duplicates_dropped)
+    return kept, list(raw.bars["ts"].dt.date[early])
+
+
 def run_checks(
     data: DataConfig, data_dir: Path, holdout_start: date, symbols: Sequence[str] | None = None
 ) -> CheckReport:
@@ -202,7 +221,7 @@ def run_checks(
         universe = [(symbol, kind) for symbol, kind in universe if symbol in set(symbols)]
     results = []
     for symbol, kind in universe:
-        raw = read_raw_bars(data_dir / "raw", symbol, "day", data.start, data.freeze_date)
+        raw, early = read_instrument_bars(data, data_dir, symbol)
         results.append(
             check_bars(
                 raw.bars,
@@ -214,6 +233,7 @@ def run_checks(
                 max_missing_days=data.checks.max_missing_days,
                 allow_zero_volume=data.checks.allow_zero_volume,
                 repeats_dropped=raw.duplicates_dropped,
+                before_listing=early,
             )
         )
     return summarise(results)

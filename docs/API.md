@@ -110,7 +110,8 @@ def verify_manifest(data_dir: Path, holdout_start: date) -> list[ManifestMismatc
     # "unlisted", or "holdout_start" (frozen with another boundary than the one in use).
 def manifest_hash(data_dir: Path) -> str             # SHA-256 of manifest.json itself
 # Manifest: source, start, freeze_date, holdout_start, fetched_from, fetched_to, fetch_rounds,
-# checks_passed, universe, instruments (first, last, dev_bars, holdout_bars), files (path,
+# checks_passed, universe, instruments (first, last, dev_bars, holdout_bars,
+# before_listing_dropped), files (path,
 # sha256, rows), history. Dates, counts and hashes only.
 
 # freeze.py
@@ -133,6 +134,10 @@ def run_checks(data: DataConfig, data_dir: Path, holdout_start: date,
                symbols: Sequence[str] | None = None) -> CheckReport
     # Daily bars of the whole universe, read from the raw responses. RawDataError if an
     # instrument was not fetched completely.
+def read_instrument_bars(data: DataConfig, data_dir: Path,
+                         symbol: str) -> tuple[RawBars, list[date]]
+    # What the checks and the freeze use: raw bars without those before data.listed_from,
+    # and the days left out. Holdout period included.
 def write_report(report: CheckReport, data_dir: Path) -> Path      # <data_dir>/checks.json
 # CheckReport: passed, instruments, missing_everywhere, unexpected_everywhere.
 # InstrumentChecks: symbol, kind, bars, first, last, findings (check, outcome, days, details);

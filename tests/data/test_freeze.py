@@ -64,9 +64,15 @@ class Market:
         )
 
     def add(
-        self, symbol: str, price: float = 100.0, days: list[date] = DAYS, batch: str = "a-r0"
+        self,
+        symbol: str,
+        price: float = 100.0,
+        days: list[date] = DAYS,
+        batch: str = "a-r0",
+        rows: list[list[object]] | None = None,
     ) -> None:
-        rows = [[f"{d}T00:00:00+0530", *[price] * 4, 7] for d in days]
+        if rows is None:
+            rows = [[f"{d}T00:00:00+0530", *[price] * 4, 7] for d in days]
         body = json.dumps({"status": "success", "data": {"candles": rows}}).encode()
         file = f"kite/day/{symbol}/{batch}/{START}_{END}.json"
         path = self.raw / file
@@ -140,6 +146,24 @@ def test_stock_listed_during_the_holdout_has_an_empty_dev_file(market: Market) -
     entry = market.freeze().instruments[1]
     assert (entry.first, entry.dev_bars, entry.holdout_bars) == (DAYS[-3], 0, 3)
     assert market.store.load_bars("AAA").empty
+
+
+def test_bars_before_the_listing_are_left_out(market: Market) -> None:
+    rows = [[f"{d}T00:00:00+0530", *[100.0] * 4, 7] for d in DAYS[5:]]
+    market.add("AAA", batch="b-r0", rows=[[f"{DAYS[0]}T00:00:00+0530", 0, 0, 0, 0, 0], *rows])
+    with pytest.raises(FreezeError):
+        market.freeze()
+
+    raw = snapshot(market.raw)
+    market.data = market.data.model_copy(update={"listed_from": {"AAA": DAYS[5]}})
+    manifest, report = freeze_data(market.data, market.store)
+    entry = manifest.instruments[1]
+    assert (entry.first, entry.before_listing_dropped) == (DAYS[5], 1)
+    assert market.stored_days("dev", "AAA") == DEV_DAYS[5:]
+    assert report.passed
+    assert report.instruments[1].days("before_listing") == [DAYS[0]]
+    assert [i.before_listing_dropped for i in manifest.instruments] == [0, 1, 0, 0]
+    assert snapshot(market.raw) == raw
 
 
 # --------------------------------------------------------------------------- T-D8

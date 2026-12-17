@@ -45,6 +45,8 @@ class FrozenInstrument(_Frozen):
     last: date | None
     dev_bars: int
     holdout_bars: int
+    before_listing_dropped: int = 0
+    """Source rows from before ``data.listed_from``, left out of the bar files (D43)."""
 
 
 class FrozenUniverse(_Frozen):

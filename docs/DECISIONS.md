@@ -48,6 +48,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D39 | N_eff details | Decided 2026-12-15 | Bias-corrected participation ratio is primary, raw value reported; flat strategies left out; clustering is average linkage cut at correlation 0.5 |
 | D41 | SPA details | Proposed 2026-12-15; confirmed 2026-12-15 | Consistent p-value is the one reported, lower and upper beside it; flat strategies left out; a restart draws a fresh day |
 | D42 | Best-of-N and cluster-bootstrap details | Decided 2026-12-15 | Winner flat out of sample counts as OOS Sharpe 0; 95% percentile intervals; subsets with no eligible trial left out and counted |
+| D43 | Anomalies in the fetched data | Decided 2026-12-17 | MAZDOCK's rows before its listing are left out; eleven zero-volume stock-days are kept as delivered |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -272,6 +273,14 @@ D41 was confirmed by the owner on 2026-12-15, as proposed.
 ## Confirmed 2026-12-16 — holdout length
 
 The owner confirmed the holdout length of D13: 24 months, 2024-12-01 to 2026-11-30. This closes the open point of D13. It was settled before any market data was fetched.
+
+## Decided 2026-12-17 — anomalies in the fetched data
+
+### D43 — Rows before a listing, and zero-volume days
+Both points come from the first run of the data checks and were decided by the owner before the freeze.
+
+1. **MAZDOCK before its listing.** Kite returned eight rows, one a month from 2017-12-04 to 2018-07-02, for a stock listed on 2020-10-12 (chittorgarh.com, read 2026-12-17). All fail the price check. They are left out of the bar files through `data.listed_from`; the raw responses keep them. **Why:** they are not trades, and they would make the stock look traded since 2017 and admit it to an era it has no data for. **Alternative rejected:** keep them and accept the failed checks.
+2. **Zero-volume days.** Kept as delivered: ABB, ADANIENSOL, ADANIENT, ADANIGREEN, ADANIPORTS and ADANIPOWER on 2018-10-03; BPCL, BOSCHLTD and BRITANNIA on 2018-09-06; WIPRO on 2018-09-05; SOLARINDS on 2011-05-11. **Explanation:** the 2018 cases are neighbours in alphabetical order, which suggests gaps at the source and not days without trading; this is an inference. For SOLARINDS no cause is known. **Why keep them:** any replacement volume would be invented. **Effect:** volume-based indicators see a zero on these days. This is the written explanation under which the freeze may run with `--accept-failed-checks`; it covers these eleven stock-days and nothing else.
 
 ## Decisions to make later
 

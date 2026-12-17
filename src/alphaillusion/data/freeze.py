@@ -14,9 +14,14 @@ import pandas as pd
 
 from alphaillusion.config.models import DataConfig, InstrumentClass, Interval
 from alphaillusion.data.bars import check_symbol, require_daily
-from alphaillusion.data.checks import CheckReport, run_checks, universe_symbols
+from alphaillusion.data.checks import (
+    CheckReport,
+    read_instrument_bars,
+    run_checks,
+    universe_symbols,
+)
 from alphaillusion.data.holdout import LEDGER_NAME
-from alphaillusion.data.kite_fetch import Journal, JournalEntry, read_raw_bars
+from alphaillusion.data.kite_fetch import Journal, JournalEntry
 from alphaillusion.data.manifest import (
     MANIFEST_NAME,
     EarlierFreeze,
@@ -66,10 +71,10 @@ def freeze_data(
     used: list[JournalEntry] = []
     instruments: list[tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]] = []
     for symbol, kind in universe_symbols(data.universe):
-        bars = read_raw_bars(raw_dir, symbol, INTERVAL, data.start, data.freeze_date).bars
-        require_daily(bars)
+        raw, early = read_instrument_bars(data, data_dir, symbol)
+        require_daily(raw.bars)
         used += journal.entries(symbol, INTERVAL)
-        instruments.append(_split(bars, check_symbol(symbol), kind, store))
+        instruments.append(_split(raw.bars, check_symbol(symbol), kind, store, len(early)))
 
     files = [FrozenFile(path=f"raw/{e.file}", sha256=e.sha256, rows=e.rows) for e in used]
     for path in raw_dir.glob("instruments_*.csv"):
@@ -116,7 +121,7 @@ def freeze_data(
 
 
 def _split(
-    bars: pd.DataFrame, symbol: str, kind: InstrumentClass, store: BarStore
+    bars: pd.DataFrame, symbol: str, kind: InstrumentClass, store: BarStore, dropped: int
 ) -> tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]:
     late = bars["ts"] >= midnight(store.holdout_start)
     dev, holdout = bars[~late], bars[late]
@@ -129,6 +134,7 @@ def _split(
         last=days.iloc[-1] if len(days) else None,
         dev_bars=len(dev),
         holdout_bars=len(holdout),
+        before_listing_dropped=dropped,
     )
     return frozen, dev, holdout
 
