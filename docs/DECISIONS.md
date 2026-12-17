@@ -50,6 +50,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D42 | Best-of-N and cluster-bootstrap details | Decided 2026-12-15 | Winner flat out of sample counts as OOS Sharpe 0; 95% percentile intervals; subsets with no eligible trial left out and counted |
 | D43 | Anomalies in the fetched data | Decided 2026-12-17 | MAZDOCK's rows before its listing are left out; eleven zero-volume stock-days are kept as delivered |
 | D44 | Several daily bars for one day | Decided 2026-12-17 | The latest one is kept |
+| D45 | Exception to D44 | Decided 2026-12-17 | NIFTY BANK on 2015-08-10: the earlier bar is kept |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -296,6 +297,19 @@ It concerns six days. COALINDIA and ONGC on 2015-12-31 have two identical bars. 
 | 2015-11-11 | 0.00% | +0.71% |
 
 **Why:** on 2015-06-29 the earlier bar shows the fall reported at 09:27 that morning (Business Standard), while the later one is near the Nifty's reported close of -0.75%; on 2015-11-11 only the later one includes the Muhurat session. For the other two days there is no outside evidence, and the rule rests on the same pattern. This is also the written explanation for these six days under which the freeze may run with `--accept-failed-checks`. **To verify in M1.10:** the four NIFTY BANK days, and the other bars with irregular times from June to November 2015, against the Bank Nifty future and the Nifty 50.
+
+### D45 — Exception to D44: NIFTY BANK on 2015-08-10
+The earlier of the two bars is kept on this day, through `data.keep_first_bar`. Decided by the owner on 2026-12-17, after the first freeze and before any strategy was run. D44 otherwise stands.
+
+**Why:** the check announced in D44 was done on development data. Daily NIFTY BANK returns from January 2015 to March 2016 were regressed on eight bank stocks (298 days, residual standard deviation 0.14%):
+
+| | 2015-08-10 | 2015-08-11 |
+| --- | --- | --- |
+| Implied by the stocks | -0.03% | -1.35% |
+| With the earlier bar | -0.10% | -1.38% |
+| With the later bar | +0.77% | -2.24% |
+
+The Bank Nifty future gives the same picture, and Reuters reported the index down 1.37% on 2015-08-11 (figure from a search result; the article was not opened). On 2015-06-29 and 2015-11-11 the same test confirms the later bar; on 2015-07-02 the two bars differ by 0.1% and it cannot tell. A screen of about 3,680 development days of both indices for one-day errors that reverse the next day finds no other case.
 
 ## Decisions to make later
 

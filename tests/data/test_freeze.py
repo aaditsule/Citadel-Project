@@ -196,6 +196,19 @@ def test_of_two_bars_for_one_day_the_later_is_kept(market: Market) -> None:
     assert list(bars["close"]) == expected
 
 
+def test_named_days_keep_the_earlier_bar(market: Market) -> None:
+    rows = [[f"{d}T00:00:00+0530", *[100.0] * 4, 7] for d in DAYS]
+    for n in (2, 6):
+        rows.append([f"{DAYS[n]}T09:15:00+0530", *[102.0] * 4, 7])
+    market.add("AAA", batch="b-r0", rows=rows)
+    # A named day that has only one bar changes nothing.
+    market.data = market.data.model_copy(update={"keep_first_bar": {"AAA": [DAYS[2], DAYS[4]]}})
+    entry = market.freeze(accept_failed_checks=True).instruments[1]
+    assert (entry.repeated_days, entry.first_kept) == ([DAYS[2], DAYS[6]], [DAYS[2]])
+    bars = market.store.load_bars("AAA")
+    assert list(bars["close"]) == [102.0 if d == DAYS[6] else 100.0 for d in DEV_DAYS]
+
+
 # --------------------------------------------------------------------------- T-D8
 
 

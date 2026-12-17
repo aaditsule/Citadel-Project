@@ -8,6 +8,8 @@ freeze again completes it.
 
 from __future__ import annotations
 
+from collections.abc import Collection
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
@@ -47,6 +49,13 @@ class FreezeError(ValueError):
     """The data may not be frozen as it is."""
 
 
+@dataclass(frozen=True)
+class Repeats:
+    days: list[date]
+    """Days with several bars."""
+    first_kept: list[date]
+
+
 def freeze_data(
     data: DataConfig, store: BarStore, *, accept_failed_checks: bool = False
 ) -> tuple[Manifest, CheckReport]:
@@ -73,7 +82,7 @@ def freeze_data(
     instruments: list[tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]] = []
     for symbol, kind in universe_symbols(data.universe):
         raw, early = read_instrument_bars(data, data_dir, symbol)
-        bars, repeated = _one_bar_a_day(raw.bars)
+        bars, repeated = _one_bar_a_day(raw.bars, data.keep_first_bar.get(symbol, []))
         used += journal.entries(symbol, INTERVAL)
         instruments.append(_split(bars, check_symbol(symbol), kind, store, len(early), repeated))
 
@@ -121,14 +130,19 @@ def freeze_data(
     return manifest, report
 
 
-def _one_bar_a_day(bars: pd.DataFrame) -> tuple[pd.DataFrame, list[date]]:
+def _one_bar_a_day(
+    bars: pd.DataFrame, keep_first: Collection[date]
+) -> tuple[pd.DataFrame, Repeats]:
     """Daily bars stamped with the session date at 00:00 IST (SDD 5.1), and the days that
     had several. Kite gives some bars the time of the session or of its own update; of
-    several bars for one day the latest is kept (D44). ``bars`` is in time order."""
+    several bars for one day the latest is kept (D44), or the earliest on the days in
+    ``keep_first`` (D45). ``bars`` is in time order."""
     ts = bars["ts"].dt.normalize()
-    replaced = ts.duplicated(keep="last")
-    repeated = sorted(set(ts[replaced].dt.date))
-    return normalise_bars(bars.assign(ts=ts)[~replaced]), repeated
+    exception = ts.dt.date.isin(list(keep_first))
+    replaced = ts.duplicated(keep="last").where(~exception, ts.duplicated(keep="first"))
+    days = sorted(set(ts[ts.duplicated()].dt.date))
+    repeats = Repeats(days, [day for day in days if day in keep_first])
+    return normalise_bars(bars.assign(ts=ts)[~replaced]), repeats
 
 
 def _split(
@@ -137,7 +151,7 @@ def _split(
     kind: InstrumentClass,
     store: BarStore,
     dropped: int,
-    repeated: list[date],
+    repeated: Repeats,
 ) -> tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]:
     late = bars["ts"] >= midnight(store.holdout_start)
     dev, holdout = bars[~late], bars[late]
@@ -151,7 +165,8 @@ def _split(
         dev_bars=len(dev),
         holdout_bars=len(holdout),
         before_listing_dropped=dropped,
-        repeated_days=repeated,
+        repeated_days=repeated.days,
+        first_kept=repeated.first_kept,
     )
     return frozen, dev, holdout
 

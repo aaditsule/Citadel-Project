@@ -133,7 +133,7 @@ An instrument without exactly one match in the master stops the fetch, with ever
 ## 9. Data checks run after fetch
 
 1. **Missing days:** every NSE trading day between an instrument's first bar and the freeze date has a bar. Special sessions (Muhurat, budget weekends, system tests) are not required, only noted. A bar on any other closed day is a failure too (`unexpected_days`).
-2. **Duplicates:** no day with two daily bars, whatever their times. For days before the holdout the report shows how the bars differ. The freeze keeps the latest bar (D44) and lists the day in the manifest; it still needs `--accept-failed-checks`, so a new case is not passed over. Exact repeats that were dropped when the raw responses were joined count as well.
+2. **Duplicates:** no day with two daily bars, whatever their times. For days before the holdout the report shows how the bars differ. The freeze keeps the latest bar (D44), or the earliest on the days named in `data.keep_first_bar` (D45), and lists the day in the manifest; it still needs `--accept-failed-checks`, so a new case is not passed over. Exact repeats that were dropped when the raw responses were joined count as well.
 3. **Zero volume:** no zero-volume bars for stocks and futures.
 4. **OHLC consistency:** `low ≤ open ≤ high`, `low ≤ close ≤ high`, all prices > 0.
 5. **Jumps:** flag absolute daily returns above 20% for manual review against corporate actions. A flag is not a failure.
