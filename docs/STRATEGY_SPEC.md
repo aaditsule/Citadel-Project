@@ -102,6 +102,8 @@ A condition is either a comparison or a logical node.
 | `and`, `or` | `args`: 2–6 conditions | Logical combination |
 | `not` | `arg`: one condition | Negation |
 
+`cross_above` is true when left ≤ right on the previous bar and left > right on the signal bar; `cross_below` when left ≥ right and then left < right. A comparison with an operand that has no value is unknown, which is neither true nor false: `not` keeps it unknown, `and` is false as soon as one argument is false, `or` is true as soon as one is true. A signal needs the whole condition to be true (D51).
+
 Maximum nesting depth: 4, where depth is the number of nodes on the longest path from the root of a condition tree to a comparison: a lone comparison has depth 1, and `and` of two comparisons has depth 2 (D33). Maximum comparisons per spec: 12, counted across all of its condition trees.
 
 ### Operands

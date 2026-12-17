@@ -18,6 +18,7 @@ from pydantic import TypeAdapter
 from alphaillusion.backtest.indicators import compute_indicator, warmup_bars
 from alphaillusion.data import normalise_bars
 from alphaillusion.spec import IndicatorSpec
+from helpers.bars import random_bars, shocked
 
 NAN = math.nan
 _ADAPTER: TypeAdapter[Any] = TypeAdapter(IndicatorSpec)
@@ -28,24 +29,6 @@ def ind(type_: str, *, input: str = "close", output: str | None = None, **params
     if output is not None:
         raw["output"] = output
     return _ADAPTER.validate_python(raw)
-
-
-def random_bars(n: int = 600, seed: int = 3) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
-    close = 1000 * np.exp(np.cumsum(0.015 * rng.standard_normal(n)))
-    open_ = close * np.exp(0.01 * rng.standard_normal(n))
-    return normalise_bars(
-        pd.DataFrame(
-            {
-                "ts": pd.bdate_range("2012-01-02", periods=n, tz="Asia/Kolkata"),
-                "open": open_,
-                "high": np.maximum(open_, close) * np.exp(0.005 * rng.random(n)),
-                "low": np.minimum(open_, close) * np.exp(-0.005 * rng.random(n)),
-                "close": close,
-                "volume": rng.integers(1, 10**9, n),
-            }
-        )
-    )
 
 
 def bars_of(close: Sequence[float], high: Sequence[float] = (), low: Sequence[float] = ()) -> Any:
@@ -189,10 +172,7 @@ def test_no_look_ahead(spec: Any, _: object, t: int) -> None:
     # Cutting off the future, or multiplying it by ten, leaves the past bit for bit equal.
     full = compute_indicator(BARS, spec)[: t + 1]
     np.testing.assert_array_equal(compute_indicator(BARS.iloc[: t + 1], spec), full)
-    shocked = BARS.copy()
-    for name in ("open", "high", "low", "close"):
-        shocked.loc[t + 1 :, name] = shocked.loc[t + 1 :, name] * 10
-    np.testing.assert_array_equal(compute_indicator(shocked, spec)[: t + 1], full)
+    np.testing.assert_array_equal(compute_indicator(shocked(BARS, t), spec)[: t + 1], full)
 
 
 @pytest.mark.parametrize(("spec", "_"), CASES, ids=IDS)

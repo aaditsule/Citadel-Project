@@ -212,6 +212,11 @@ def compute_indicator(bars: pd.DataFrame, ind: IndicatorSpec) -> np.ndarray
     # As long as bars; NaN where there is no value (STRATEGY_SPEC.md section 3).
 def warmup_bars(ind: IndicatorSpec) -> int           # bars without a value at the start
 
+
+def compute_signals(spec: StrategySpec, bars: pd.DataFrame) -> Signals
+    # entry, exit, short_entry, short_exit: one bool per bar, or None (D51).
+def signal_warmup(spec: StrategySpec) -> int         # bars before every operand has a value
+
 class CostModel:
     def cost(self, side: Literal["buy", "sell"], notional: float) -> float
 ```

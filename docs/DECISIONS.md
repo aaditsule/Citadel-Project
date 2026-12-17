@@ -55,7 +55,8 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D47 | Demergers that are not adjusted | Decided 2026-12-17 | Break dates in `data.price_breaks`; the stock is left out of eras that contain one |
 | D48 | EICHERMOT's volume and odd opening prices | Decided 2026-12-17 | Kept as delivered; limitations stated |
 | D49 | Signal-free details (amends D18) | Decided 2026-12-17 | `shuffle` draws days with replacement; Gaussian bars by a random walk within the day; the log mean is removed |
-| D50 | Indicator definitions | Proposed 2026-12-17 | Usual charting conventions; `stddev` in percent |
+| D50 | Indicator definitions | Proposed 2026-12-17; confirmed 2026-12-17 | Usual charting conventions; `stddev` in percent |
+| D51 | Crosses and missing values in conditions | Proposed 2026-12-17 | Touching counts as the near side of a cross; a comparison without a value is unknown, not false |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -360,12 +361,20 @@ Decided by the owner before any strategy was run on these data.
 2. **`gaussian` bars** follow a random walk within the day, as described in `SDD.md` §5.6.
 3. **The log mean is the one removed**, in all methods, as D18 says. The mean simple return stays at about half the variance, so holding the index keeps an annual Sharpe of about +0.08 (NIFTY 50) and +0.12 (NIFTY BANK). To be stated in the paper.
 
-## Proposed 2026-12-17 — indicator definitions
+## Proposed 2026-12-17 — indicator definitions and conditions
+
+D50 was confirmed by the owner on 2026-12-17.
 
 ### D50 — Exact definitions of the indicators
 `STRATEGY_SPEC.md` named the indicators but left open how averages start, which standard deviation is used and in what unit `stddev` is. **Proposal:** the table in `STRATEGY_SPEC.md` §3. It follows the usual charting conventions (Wilder's smoothing for `rsi` and `atr`, the population standard deviation for Bollinger bands). `zscore` uses the same deviation as `bbands`, so a z-score of 2 is the upper band at k = 2. `stddev` uses `ddof = 1`, as the project does for volatility (D37).
 **Checked:** on 600 random bars, `sma`, `ema`, `rsi`, `roc`, `atr` and `bbands` agree with TA-Lib to 1e-10 from the first value on. `macd` differs at the start, because TA-Lib starts the fast average later, and agrees to 1e-11 after 300 bars.
 **The one real choice is the unit of `stddev`:** percent, like `roc` and the risk members. The LLM compares it with constants and was not told the unit; a threshold of 1.5 against a fraction would never be reached. The schema's description now says "in percent, not annualised". **Alternative:** fractions (0.015).
+
+### D51 — Crosses and missing values in conditions
+`STRATEGY_SPEC.md` left two points open. **Proposal:**
+
+1. **Crosses.** `cross_above` is true when left was at or below right on the previous bar and is above it on the signal bar; `cross_below` is the mirror image. **Why:** the usual charting rule. **Alternative:** require strictly below before, which misses a cross that pauses exactly on the line.
+2. **Missing values.** Where an operand has no value (warm-up, division by zero) the comparison is unknown. `not` of unknown is unknown; `and` is false if any argument is false, `or` is true if any is true, otherwise unknown carries through. A signal is given only where the whole condition is true. **Why:** if unknown were simply false, `not (close < sma200)` would be true, and would buy, on every day before the average exists.
 
 ## Decisions to make later
 
