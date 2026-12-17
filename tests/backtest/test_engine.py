@@ -17,7 +17,8 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from alphaillusion.backtest import BacktestResult, CostModel, run_backtest
-from alphaillusion.backtest.engine import benchmark_returns, strategy_returns
+from alphaillusion.backtest.engine import strategy_returns
+from alphaillusion.backtest.market import Market
 from alphaillusion.config import load_config
 from alphaillusion.config.models import Era
 from alphaillusion.data.store import read_parquet
@@ -214,7 +215,7 @@ def test_held_days_earn_the_benchmark(side: int) -> None:  # T-B15
     window = slice(600, 1100)
     held = np.full(500, side, dtype=np.int8)
     got = strategy_returns(held, BARS, window, costs("none", "index"))
-    excess = got - side * benchmark_returns(BARS, window)
+    excess = got - side * Market(BARS).benchmark(window)
     assert (excess[1:] == 0).all()  # the first day is an entry at the open
 
 
@@ -225,7 +226,7 @@ def test_flat_days_earn_nothing() -> None:
 
 
 def test_the_first_bar_of_all_has_no_benchmark_return() -> None:
-    got = benchmark_returns(closes(100.0, 110.0, 99.0), slice(0, 3))
+    got = Market(closes(100.0, 110.0, 99.0)).benchmark(slice(0, 3))
     np.testing.assert_allclose(got, [0.0, 0.1, -0.1], rtol=1e-12)
 
 

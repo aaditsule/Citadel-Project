@@ -9,7 +9,7 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M4.6 (`run_many`, indicator cache, speed). Also open: M5.1 (grid generator) |
+| Next task | M4.7 (cross-check against vectorbt). Also open: M5.1 (grid generator) |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
 | Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily data was frozen and verified on 2026-12-17. Enter the manifest hash in `PREREGISTRATION.md` §3 when it is finalised, and the stocks left out of E-H in §2 (D47). Answer Q9 before M6.8 |
 
@@ -114,7 +114,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M4.3 | Position state machine, risk exits, era handling, warm-up | Done | 2026-12-17 | T-B4, T-B11 and T-B13 pass; T-B12 passes for the status, its Sharpe part passes since M4.5. Flips changed by D54 |
 | M4.4 | Cost model from component rates | Done | 2026-12-17 | T-B8 passes. T-B9 passes for the daily costs; its part about returns passes since M4.5. D55 confirmed |
 | M4.5 | Return calculation with next-open fills | Done | 2026-12-17 | T-B1, T-B2, T-B14 and T-B15 pass; so do the parts of T-B9 and T-B12 left open by M4.3 and M4.4 |
-| M4.6 | `run_many` with indicator cache and multiprocessing | Not started | | |
+| M4.6 | `run_many` with indicator cache and multiprocessing | Done | 2026-12-17 | T-B10 passes. 10,000 grid trials on one instrument in 8.4 s in one process (NFR-4 target: 10 minutes) |
 | M4.7 | vectorbt cross-check harness | Not started | | |
 | M4.8 | Parameter-sensitivity computation | Not started | | |
 
@@ -301,6 +301,7 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-17 | The rule that a flip takes two bars (`SDD.md` §6.2) breaks long/short strategies that enter on crosses. The cross that ends the long position is also the short entry; a bar later, when the strategy is flat, the cross is over. Such a strategy trades one side only, and the first cross of the window decides which. On NIFTY 50, 20/100-day averages: 1,101 days long, none short in sample in E-C; none long, 439 short in E-B. Written with `gt` and `lt`, the same idea holds both sides. Long-only strategies are not affected | `SDD.md` §6.2 | Changed by D54 |
 | 2026-12-17 | `backtest.annualisation`, `backtest.risk_free_rate`, `backtest.index_series`, `backtest.stock_direction` and `backtest.index_direction` are in the config, but the backtester uses the decided values directly (252, 0, D11, D14). A changed value would be ignored without a word | `CONFIG.md` §4 | M6.2 must pass them on or refuse other values |
 | 2026-12-17 | The size of `excess_sharpe` means little for a strategy that is almost always in the market: what is left after its average position has next to no variation. Holding NIFTY 50 in E-B with `realistic` costs gives -11.4, from a mean of -0.23% a year (the roll cost) and a volatility of 0.02%. Its sign, which the failure label uses, is sound: such a strategy has no timing and pays costs | D24, `SDD.md` §6.7 | Summaries of excess Sharpe use medians, never means; to be watched in M6.5, M7 and the figures |
+| 2026-12-17 | Dividing one instrument's trials over processes saves next to nothing: 10,000 trials take 8.4 s in one process, 6.8 s in four, 8.2 s in twelve | `SDD.md` §14 | M6.2 gives each process one instrument (`backtest.workers`) and calls `run_many` with one worker |
 
 ## Work log
 
@@ -308,6 +309,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-17 | M4.6 | `run_many`, and `backtest/market.py`: `Market`, which holds one instrument's prices, indicators, windows and benchmark returns, each computed once. `run_backtest` uses it too, so there is one code path. The cache key is the canonical definition of an indicator (`indicator_key`, D36). `sma` no longer computes a deviation it does not need. Checked once against the previous commit on 1,000 grid strategies: all results identical to the last bit. Implementation choices: processes are started with `spawn` on every system; the cache has no limit and lives for one batch. No Numba, no new dependency | M4.7 |
 | 2026-12-17 | M4.5 | `backtest/engine.py`: `run_backtest`, `strategy_returns`, `benchmark_returns`, `segment_stats`. Two golden cases written by hand on 30 invented bars, with formulas, committed as CSV; their Sharpe figures were computed outside the package. Details chosen and written into `SDD.md` §6.1: flip days compound their two legs; costs are subtracted; a first bar has a benchmark return of 0; returns that are not finite give `error`. D55 confirmed | M4.6 |
 | 2026-12-17 | M4.4 | `backtest/costs.py`: `CostModel`. One buy and one sell per profile worked out by hand in rupees. Round trip in `realistic`: 32.3 bps for a stock, 10.0 bps for an index, plus 24 bps a year of roll cost while held. Writing it down showed that the futures premium is not charged (D55) | Owner: Q25. Then M4.5 |
 | 2026-12-17 | M4.3 | Owner agreed to Q23 and Q24. D54: a flip at one open, after signal and risk exits alike; a flip counts as a trade. The tests of the two-bar rule were replaced by tests of the new one | M4.4 |

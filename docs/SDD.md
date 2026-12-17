@@ -189,7 +189,7 @@ Positions are −1, 0 or +1 times full notional. No leverage, no pyramiding, no 
 
 Flat → Long on `entry`. Long → Flat on `exit` or any risk exit. For `long_short`: Flat → Short on `short_entry`; Short → Flat on `short_exit` or a risk exit. If entry and exit are both true on the same bar, exit wins. If the other side wants to enter on the bar that closes a position, it is opened at the same open (D54). If both entries are true on the same bar, neither is taken (D53). Stock instruments ignore short conditions (D14), which is recorded in the trial as `direction_applied`.
 
-The state machine is the only non-vectorised part; implement it as a compiled loop (Numba) or a NumPy-coded pass over precomputed boolean arrays.
+The state machine is the only non-vectorised part; it is a plain Python loop over precomputed boolean arrays, which is fast enough without compiling it (section 14).
 
 ### 6.3 Warm-up and eras
 
@@ -329,4 +329,6 @@ This is a guard against mistakes, not against a determined user. The ledger and 
 
 ## 14. Performance
 
-Indicators are computed once per (instrument, indicator type, parameters) and cached within a run, since many strategies share them. Trials are parallelised across processes by instrument. Returns matrices are `float32`. PBO with S = 16 evaluates 12,870 combinations and is vectorised over strategies (timings in section 7).
+Indicators are computed once per (instrument, indicator type, parameters) and cached within a run, since many strategies share them. Trials are parallelised across processes by instrument: the runner gives each process one instrument and all its specs, so that the cache is shared. `run_many` can also divide the specs of one instrument over processes, which is seldom worth it. Returns matrices are `float32`. PBO with S = 16 evaluates 12,870 combinations and is vectorised over strategies (timings in section 7).
+
+Measured for NFR-4 on 2026-12-17, on a 12-core laptop: 10,000 strategies of the grid in section 8 of `STRATEGY_SPEC.md`, on one instrument with 3,700 made-up daily bars and an era of 1,975 days. One process takes 8.4 s, or 0.8 ms per trial; the target is 10 minutes. Four processes take 6.8 s and twelve 8.2 s, because starting them and sending the results back costs what they save. Called one by one, without a shared cache, `run_backtest` takes 1.5 ms per trial.

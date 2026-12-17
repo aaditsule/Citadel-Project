@@ -55,6 +55,12 @@ def _windows(x: Floats, period: int) -> Floats:
     return sliding_window_view(x, period)
 
 
+def _mean(x: Floats, period: int) -> Floats:
+    """The mean of `_mean_std` alone, which takes most of its time for the deviation."""
+    w = _windows(x, period)
+    return np.where(w.max(axis=1) == w.min(axis=1), w[:, 0], w.mean(axis=1))
+
+
 def _mean_std(x: Floats, period: int, ddof: int) -> tuple[Floats, Floats]:
     """Per complete window. A window of equal values has exactly that mean and zero
     deviation, which rounding would otherwise spoil."""
@@ -148,7 +154,7 @@ def compute_indicator(bars: pd.DataFrame, ind: IndicatorSpec) -> Floats:
         return _pad(_zscore(x, period), n)
     match ind.type:
         case "sma":
-            return _pad(_mean_std(x, period, ddof=0)[0], n)
+            return _pad(_mean(x, period), n)
         case "ema":
             return _pad(_ema(x, period), n)
         case "stddev":

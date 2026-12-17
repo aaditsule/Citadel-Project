@@ -209,8 +209,16 @@ def run_backtest(spec: StrategySpec, bars: pd.DataFrame, era: Era, costs: CostMo
                  kind: Literal["index", "stock", "future"]) -> BacktestResult
 
 def run_many(specs: Sequence[StrategySpec], bars: pd.DataFrame, era: Era,
-             costs: CostModel, instrument_kind: str) -> list[BacktestResult]
-    # Shares the indicator cache across specs. Must equal run_backtest applied one by one.
+             costs: CostModel, kind: Literal["index", "stock", "future"], *,
+             workers: int = 1) -> list[BacktestResult]
+    # Shares the indicator cache across specs. Equals run_backtest applied one by one.
+    # workers > 1 (0: one per core) divides the specs over new processes; the calling
+    # script then needs an `if __name__ == "__main__"` guard.
+
+class Market:                                        # one instrument's bars, shared values cached
+    def __init__(self, bars: pd.DataFrame)
+    # prices, indicator(ind), window(days), benchmark(window); read-only arrays.
+    # run_backtest, compute_signals and era_positions take it in place of bars.
 
 def compute_indicator(bars: pd.DataFrame, ind: IndicatorSpec) -> np.ndarray
     # As long as bars; NaN where there is no value (STRATEGY_SPEC.md section 3).

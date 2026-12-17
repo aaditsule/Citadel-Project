@@ -32,6 +32,7 @@ from alphaillusion.spec.schema import (
     BBandsIndicator,
     Comparison,
     ConstOperand,
+    IndicatorSpec,
     Logical,
     MacdIndicator,
     PriceOperand,
@@ -48,8 +49,6 @@ CANONICAL_NAME = "canonical"
 # Whole-number floats below this are written as integers. Every integer up to 2**53
 # is exact in a float; 1e15 stays well inside that.
 _MAX_INTEGRAL_FLOAT = 1e15
-
-_IndicatorModel = Any
 
 
 def _number(value: int | float) -> str:
@@ -75,7 +74,7 @@ def _dumps(value: Any) -> str:
     return _number(value)
 
 
-def _definition(indicator: _IndicatorModel) -> dict[str, Any]:
+def _definition(indicator: IndicatorSpec) -> dict[str, Any]:
     definition: dict[str, Any] = {
         "type": indicator.type,
         "input": "close" if isinstance(indicator, AtrIndicator) else indicator.input,
@@ -84,6 +83,11 @@ def _definition(indicator: _IndicatorModel) -> dict[str, Any]:
     if isinstance(indicator, MacdIndicator | BBandsIndicator):
         definition["output"] = indicator.output
     return definition
+
+
+def indicator_key(indicator: IndicatorSpec) -> str:
+    """Canonical JSON of an indicator's definition: equal for equal values (D36)."""
+    return _dumps(_definition(indicator))
 
 
 def _operand(

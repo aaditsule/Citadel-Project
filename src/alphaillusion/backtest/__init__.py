@@ -1,7 +1,14 @@
 """Indicators, signals, engine and costs. Pure functions only (docs/SDD.md section 6)."""
 
 from alphaillusion.backtest.costs import CostModel
-from alphaillusion.backtest.engine import BacktestResult, SegmentStats, run_backtest
+from alphaillusion.backtest.engine import BacktestResult, SegmentStats, run_backtest, run_many
 from alphaillusion.backtest.indicators import compute_indicator
 
-__all__ = ["BacktestResult", "CostModel", "SegmentStats", "compute_indicator", "run_backtest"]
+__all__ = [
+    "BacktestResult",
+    "CostModel",
+    "SegmentStats",
+    "compute_indicator",
+    "run_backtest",
+    "run_many",
+]

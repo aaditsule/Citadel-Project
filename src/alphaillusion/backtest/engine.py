@@ -8,6 +8,11 @@ Costs are charged on the day of the trade as a fraction of notional.
 from __future__ import annotations
 
 import math
+import os
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
+from itertools import pairwise
+from multiprocessing import get_context
 from typing import Literal
 
 import numpy as np
@@ -17,6 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 from alphaillusion import metrics
 from alphaillusion.backtest.costs import CostModel
+from alphaillusion.backtest.market import Market, previous
 from alphaillusion.backtest.positions import (
     InstrumentKind,
     Positions,
@@ -67,23 +73,8 @@ class BacktestResult(BaseModel):
     error: str | None = None
 
 
-def _previous(values: Floats, window: slice) -> Floats:
-    """The value of the day before, for each day of ``window``; NaN before the first bar."""
-    return np.concatenate([[np.nan], values])[window]
-
-
-def benchmark_returns(bars: pd.DataFrame, window: slice) -> Floats:
-    """Close-to-close simple returns without costs; 0 on the first bar of all, which has
-    no previous close."""
-    close = bars["close"].to_numpy(dtype=np.float64)
-    returns = close[window] / _previous(close, window) - 1.0
-    if window.start == 0:
-        returns[0] = 0.0
-    return np.asarray(returns)
-
-
 def strategy_returns(
-    positions: Positions, bars: pd.DataFrame, window: slice, costs: CostModel
+    positions: Positions, bars: pd.DataFrame | Market, window: slice, costs: CostModel
 ) -> Floats:
     """Net daily returns in ``window`` of ``positions``, which start from flat.
 
@@ -91,16 +82,16 @@ def strategy_returns(
     position is kept at full notional from day to day. A day with a change earns the two
     legs, compounded if both are in the market (a flip).
     """
-    open_ = bars["open"].to_numpy(dtype=np.float64)[window]
-    close = bars["close"].to_numpy(dtype=np.float64)
+    market = Market.of(bars)
+    open_, close = market.prices["open"][window], market.prices["close"]
     held = positions.astype(np.float64)
     before = np.concatenate([[0.0], held[:-1]])
-    overnight = open_ / _previous(close, window) - 1.0
+    overnight = open_ / previous(close, window) - 1.0
     intraday = close[window] / open_ - 1.0
     # Multiplying NaN by a zero position would spread it; the first day is always flat before.
     closing_leg = np.where(before == 0, 0.0, before * overnight)
     legs = (1.0 + closing_leg) * (1.0 + held * intraday) - 1.0
-    gross = np.where(held == before, held * benchmark_returns(bars, window), legs)
+    gross = np.where(held == before, held * market.benchmark(window), legs)
     return np.asarray(gross - costs.daily(positions))
 
 
@@ -124,25 +115,30 @@ def segment_stats(returns: Floats, positions: Positions, benchmark: Floats) -> S
 
 
 def run_backtest(
-    spec: StrategySpec, bars: pd.DataFrame, era: Era, costs: CostModel, kind: InstrumentKind
+    spec: StrategySpec,
+    bars: pd.DataFrame | Market,
+    era: Era,
+    costs: CostModel,
+    kind: InstrumentKind,
 ) -> BacktestResult:
     """Backtest ``spec`` over both windows of ``era``.
 
     ``bars`` should include the history before the era (see `era_positions`). Bars that
     give a return that is not a number make the result an ``error``, never a statistic.
     """
-    held = era_positions(spec, bars, era, kind)
+    market = Market.of(bars)
+    held = era_positions(spec, market, era, kind)
     if held.in_sample is None:
         return BacktestResult(status=held.status, direction_applied=held.direction_applied)
     all_positions, all_returns, stats = [], [], []
     with np.errstate(divide="ignore", invalid="ignore"):
         for positions, window in zip(
-            (held.in_sample, held.oos), era_windows(bars, era), strict=True
+            (held.in_sample, held.oos), era_windows(market, era), strict=True
         ):
             if positions is None:
                 continue
-            returns = strategy_returns(positions, bars, window, costs)
-            benchmark = benchmark_returns(bars, window)
+            returns = strategy_returns(positions, market, window, costs)
+            benchmark = market.benchmark(window)
             if not (np.isfinite(returns).all() and np.isfinite(benchmark).all()):
                 return BacktestResult(
                     status="error",
@@ -160,3 +156,40 @@ def run_backtest(
         is_stats=stats[0],
         oos_stats=stats[1] if len(stats) > 1 else None,
     )
+
+
+def _split(n: int, parts: int) -> list[slice]:
+    """``n`` items in ``parts`` runs of neighbours whose lengths differ by at most one."""
+    edges = [n * i // parts for i in range(parts + 1)]
+    return [slice(a, b) for a, b in pairwise(edges)]
+
+
+def run_many(
+    specs: Sequence[StrategySpec],
+    bars: pd.DataFrame,
+    era: Era,
+    costs: CostModel,
+    kind: InstrumentKind,
+    *,
+    workers: int = 1,
+) -> list[BacktestResult]:
+    """`run_backtest` for every spec, in the order of ``specs``, with equal results.
+
+    Indicators are computed once per definition. With ``workers`` above 1 the specs are
+    divided over that many new processes (0: one per core), which take a few seconds to
+    start; the script that calls it needs the ``if __name__ == "__main__"`` guard of
+    `multiprocessing`. The number of workers does not change the results.
+    """
+    if workers < 0:
+        raise ValueError("workers must not be negative")
+    parts = min(workers or os.cpu_count() or 1, len(specs))
+    if parts <= 1:
+        market = Market(bars)
+        return [run_backtest(spec, market, era, costs, kind) for spec in specs]
+    # "spawn" on every system, so that a run on Linux behaves like one on Windows.
+    with ProcessPoolExecutor(parts, mp_context=get_context("spawn")) as pool:
+        jobs = [
+            pool.submit(run_many, specs[part], bars, era, costs, kind)
+            for part in _split(len(specs), parts)
+        ]
+        return [result for job in jobs for result in job.result()]

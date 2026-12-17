@@ -8,16 +8,15 @@ Pure functions.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 from typing import Literal
 
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
+from alphaillusion.backtest.market import Market
 from alphaillusion.backtest.signals import Signals, compute_signals, signal_warmup
 from alphaillusion.config.models import Era
-from alphaillusion.data.bars import IST
 from alphaillusion.spec.schema import AtrIndicator, Direction, Risk, StrategySpec
 
 Floats = NDArray[np.float64]
@@ -98,16 +97,10 @@ class EraPositions:
     oos_trades: int | None = None
 
 
-def _window(bars: pd.DataFrame, days: tuple[date, date]) -> slice:
-    ts = bars["ts"]
-    first = pd.Timestamp(days[0], tz=IST)
-    after = pd.Timestamp(days[1], tz=IST) + pd.Timedelta(days=1)
-    return slice(int(ts.searchsorted(first)), int(ts.searchsorted(after)))
-
-
-def era_windows(bars: pd.DataFrame, era: Era) -> tuple[slice, slice]:
+def era_windows(bars: pd.DataFrame | Market, era: Era) -> tuple[slice, slice]:
     """Rows of ``bars`` in the in-sample and the out-of-sample window."""
-    return _window(bars, era.in_sample), _window(bars, era.oos)
+    market = Market.of(bars)
+    return market.window(era.in_sample), market.window(era.oos)
 
 
 def count_trades(positions: Positions) -> int:
@@ -116,7 +109,7 @@ def count_trades(positions: Positions) -> int:
 
 
 def era_positions(
-    spec: StrategySpec, bars: pd.DataFrame, era: Era, kind: InstrumentKind
+    spec: StrategySpec, bars: pd.DataFrame | Market, era: Era, kind: InstrumentKind
 ) -> EraPositions:
     """Run ``spec`` over the in-sample and out-of-sample windows of ``era``.
 
@@ -126,7 +119,8 @@ def era_positions(
     volume of an index. Stocks ignore short conditions (D14).
     """
     direction: Direction = "long_only" if kind == "stock" else spec.direction
-    in_sample, oos = era_windows(bars, era)
+    market = Market.of(bars)
+    in_sample, oos = era_windows(market, era)
     if in_sample.start == in_sample.stop:
         raise ValueError("the bars do not cover the in-sample window")
     reads_volume = any(
@@ -136,10 +130,9 @@ def era_positions(
     if (kind == "index" and reads_volume) or ready >= in_sample.stop:
         return EraPositions(status="not_applicable", direction_applied=direction)
 
-    signals = compute_signals(spec, bars)
-    open_ = bars["open"].to_numpy(dtype=np.float64)
-    close = bars["close"].to_numpy(dtype=np.float64)
-    active = np.arange(len(bars)) >= ready
+    signals = compute_signals(spec, market)
+    open_, close = market.prices["open"], market.prices["close"]
+    active = np.arange(len(market)) >= ready
 
     def run(window: slice) -> Positions:
         def cut(values: NDArray[np.bool_] | None) -> NDArray[np.bool_] | None:

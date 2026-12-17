@@ -15,7 +15,8 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from alphaillusion.backtest.indicators import compute_indicator, warmup_bars
+from alphaillusion.backtest.indicators import warmup_bars
+from alphaillusion.backtest.market import Market
 from alphaillusion.spec.schema import (
     Comparison,
     ConstOperand,
@@ -100,16 +101,13 @@ def _evaluate(node: ConditionNode, prices: Mapping[str, Floats], refs: Mapping[s
     return _Truth(yes=inner.no, no=inner.yes)
 
 
-def compute_signals(spec: StrategySpec, bars: pd.DataFrame) -> Signals:
+def compute_signals(spec: StrategySpec, bars: pd.DataFrame | Market) -> Signals:
     """Evaluate every condition of ``spec`` on every bar."""
-    n = len(bars)
-    prices = {
-        name: bars[name].to_numpy(dtype=np.float64) for name in ("open", "high", "low", "close")
-    }
-    refs = {ind.id: compute_indicator(bars, ind) for ind in spec.indicators}
+    market = Market.of(bars)
+    refs = {ind.id: market.indicator(ind) for ind in spec.indicators}
 
     def signal(tree: ConditionNode) -> Bools:
-        return _evaluate(tree, prices, refs, n).yes
+        return _evaluate(tree, market.prices, refs, len(market)).yes
 
     return Signals(
         entry=signal(spec.entry),
