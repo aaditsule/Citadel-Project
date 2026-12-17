@@ -60,7 +60,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D52 | Eras without warm-up history | Decided 2026-12-17 | The strategy stays flat until every operand has a value; those days count |
 | D53 | Position rules left open | Proposed 2026-12-17; confirmed 2026-12-17 | Two entries at once cancel; status is decided in sample; details below |
 | D54 | Flips | Decided 2026-12-17 | A position may be reversed at one open |
-| D55 | Roll cost and what the costs leave out | Proposed 2026-12-17 | Monthly roll cost spread over 21 trading days; today's rates for all years; futures premium not charged, stated |
+| D55 | Roll cost and what the costs leave out | Proposed 2026-12-17; confirmed 2026-12-17 | Monthly roll cost spread over 21 trading days; today's rates for all years; futures premium not charged, stated |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -402,6 +402,8 @@ Decided by the owner on 2026-12-17, before any experiment was run; replaces the 
 ## Proposed 2026-12-17 — costs
 
 ### D55 — Roll cost, and what the costs leave out
+Confirmed by the owner on 2026-12-17.
+
 `CONFIG.md` §6 gives a roll cost "per month, applied while a position is held" without saying when it is charged. **Proposal:**
 
 1. **Roll cost.** 2 bps a month become 2/21 bps on every trading day with a position, long or short. **Why:** the spot series has no roll dates, and a share per day treats short and long holding periods alike. It does not change with the slippage multiplier of `low` and `high`. **Alternative:** the full amount on each expiry day.

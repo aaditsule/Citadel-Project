@@ -105,7 +105,12 @@ def _window(bars: pd.DataFrame, days: tuple[date, date]) -> slice:
     return slice(int(ts.searchsorted(first)), int(ts.searchsorted(after)))
 
 
-def _trades(positions: Positions) -> int:
+def era_windows(bars: pd.DataFrame, era: Era) -> tuple[slice, slice]:
+    """Rows of ``bars`` in the in-sample and the out-of-sample window."""
+    return _window(bars, era.in_sample), _window(bars, era.oos)
+
+
+def count_trades(positions: Positions) -> int:
     """Number of entries; every window starts flat, and a flip is an entry."""
     return int(np.count_nonzero((positions[1:] != 0) & (positions[1:] != positions[:-1])))
 
@@ -121,7 +126,7 @@ def era_positions(
     volume of an index. Stocks ignore short conditions (D14).
     """
     direction: Direction = "long_only" if kind == "stock" else spec.direction
-    in_sample, oos = _window(bars, era.in_sample), _window(bars, era.oos)
+    in_sample, oos = era_windows(bars, era)
     if in_sample.start == in_sample.stop:
         raise ValueError("the bars do not cover the in-sample window")
     reads_volume = any(
@@ -151,7 +156,7 @@ def era_positions(
         return hold(inside, open_[window], close[window], spec.risk)
 
     is_positions = run(in_sample)
-    is_trades = _trades(is_positions)
+    is_trades = count_trades(is_positions)
     oos_positions = run(oos) if oos.start < oos.stop else None
     return EraPositions(
         status="ok" if is_trades else "no_trades",
@@ -159,5 +164,5 @@ def era_positions(
         in_sample=is_positions,
         oos=oos_positions,
         is_trades=is_trades,
-        oos_trades=None if oos_positions is None else _trades(oos_positions),
+        oos_trades=None if oos_positions is None else count_trades(oos_positions),
     )

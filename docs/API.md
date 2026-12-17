@@ -192,17 +192,21 @@ def export_json_schema(path: Path = Path("schemas/strategy_spec.v1.json")) -> No
 ### 1.4 Backtester (`alphaillusion.backtest`)
 
 ```python
+class SegmentStats(BaseModel):                       # one window; None where undefined
+    # sharpe, exposure, excess_sharpe, return_ann, vol_ann, skew, kurt, max_dd, trades,
+    # turnover, n_obs (SDD 6.6 to 6.8)
+
 class BacktestResult(BaseModel):
     status: Literal["ok", "no_trades", "not_applicable", "error"]
-    returns: np.ndarray | None        # daily net returns over IS + OOS, float32
-    positions: np.ndarray | None      # -1, 0, 1 per day
-    is_stats: SegmentStats | None     # includes exposure and excess_sharpe (SDD 6.7)
-    oos_stats: SegmentStats | None
     direction_applied: str
+    returns: np.ndarray | None        # daily net returns over IS + OOS, float32
+    positions: np.ndarray | None      # -1, 0, 1 per day, int8
+    is_stats: SegmentStats | None     # computed before rounding to float32
+    oos_stats: SegmentStats | None    # None if the bars end before the OOS window
     error: str | None
 
-def run_backtest(spec: StrategySpec, bars: pd.DataFrame, era: Era,
-                 costs: CostModel, instrument_kind: str) -> BacktestResult
+def run_backtest(spec: StrategySpec, bars: pd.DataFrame, era: Era, costs: CostModel,
+                 kind: Literal["index", "stock", "future"]) -> BacktestResult
 
 def run_many(specs: Sequence[StrategySpec], bars: pd.DataFrame, era: Era,
              costs: CostModel, instrument_kind: str) -> list[BacktestResult]

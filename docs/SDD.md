@@ -175,6 +175,14 @@ For signal bar *t* and each instrument:
 4. The position changes at the open of *t+1*; cost is charged on the traded notional at that open.
 5. Daily return of day *t+1* = position-weighted return, with the open-to-close leg for a newly opened position and the close-to-open leg for one being closed.
 
+In detail, as implemented in `backtest/engine.py`:
+
+- A day held throughout earns position × close-to-close return. A short position is therefore kept at full notional from day to day; that rebalancing is not charged.
+- On the day of a flip the two legs are compounded: (1 + old position × gap)(1 + new position × open-to-close) − 1.
+- Costs are subtracted from the day's return as a fraction of notional.
+- The first bar of a series has no previous close; its benchmark return (§6.7) is 0.
+- A return that is not a finite number makes the result `status = error`.
+
 Positions are −1, 0 or +1 times full notional. No leverage, no pyramiding, no partial sizing.
 
 ### 6.2 State machine
@@ -197,7 +205,7 @@ Costs are computed from component rates per side, not from a single hand-typed t
 
 ### 6.6 Sharpe
 
-`sharpe = mean(r) / std(r, ddof=1) * sqrt(252)` on daily returns including flat days, with risk-free 0 (D22). If the strategy never trades in a window, that window's Sharpe is null; `status = no_trades` refers to the IS window (D53). Zero variance with trades is treated the same way.
+`sharpe = mean(r) / std(r, ddof=1) * sqrt(252)` on daily returns including flat days, with risk-free 0 (D22). If the strategy never trades in a window, that window's Sharpe is null; `status = no_trades` refers to the IS window (D53). Sharpe is also null where there are trades but no variance.
 
 ### 6.7 Exposure and excess Sharpe (D24)
 

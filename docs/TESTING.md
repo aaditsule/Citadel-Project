@@ -20,6 +20,7 @@ No test in `make check` or `make test-all` calls Zerodha or an LLM API. Live tes
 | Fixture | Content |
 | --- | --- |
 | `tests/fixtures/bars_tiny.parquet` | 30 hand-written daily bars for hand-calculated cases |
+| `tests/fixtures/golden/` | The hand calculations of T-B1, T-B2 and T-B15, one row per day with its formula |
 | `tests/fixtures/bars_synth_2k.parquet` | 2,000 seeded synthetic daily bars for integration tests |
 | `tests/fixtures/kite/` | Recorded Kite responses: instruments CSV extract, candle pages, error bodies for 400, 403, 429 |
 | `tests/fixtures/llm/` | Recorded responses per provider: valid spec, invalid JSON, schema-invalid spec, wrapped in prose, refusal |
