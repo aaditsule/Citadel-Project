@@ -49,6 +49,8 @@ class FrozenInstrument(_Frozen):
     """Source rows from before ``data.listed_from``, left out of the bar files (D43)."""
     repeated_days: list[date] = []
     """Days for which the source had several bars; the latest one is kept (D44)."""
+    first_kept: list[date] = []
+    """Those of them on which the earliest is kept instead (D45)."""
 
 
 class FrozenUniverse(_Frozen):

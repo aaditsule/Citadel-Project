@@ -90,6 +90,8 @@ class DataConfig(_Model):
     calendar_file: str = "configs/calendar/nse_holidays.csv"
     listed_from: dict[str, date] = {"MAZDOCK": date(2020, 10, 12)}
     """First trading day of an instrument for which the source has earlier rows (D43)."""
+    keep_first_bar: dict[str, list[date]] = {"NIFTY BANK": [date(2015, 8, 10)]}
+    """Days with several daily bars on which the earliest is kept, not the latest (D44, D45)."""
 
     @model_validator(mode="after")
     def _check(self) -> Self:

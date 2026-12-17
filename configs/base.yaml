@@ -17,6 +17,7 @@ data:
     allow_zero_volume: [indices]
   calendar_file: configs/calendar/nse_holidays.csv
   listed_from: { MAZDOCK: 2020-10-12 }   # D43
+  keep_first_bar: { NIFTY BANK: [2015-08-10] }   # D45
 
 kite:
   base_url: https://api.kite.trade
