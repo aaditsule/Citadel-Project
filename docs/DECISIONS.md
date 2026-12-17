@@ -60,6 +60,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D52 | Eras without warm-up history | Decided 2026-12-17 | The strategy stays flat until every operand has a value; those days count |
 | D53 | Position rules left open | Proposed 2026-12-17; confirmed 2026-12-17 | Two entries at once cancel; status is decided in sample; details below |
 | D54 | Flips | Decided 2026-12-17 | A position may be reversed at one open |
+| D55 | Roll cost and what the costs leave out | Proposed 2026-12-17 | Monthly roll cost spread over 21 trading days; today's rates for all years; futures premium not charged, stated |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -397,6 +398,15 @@ D53 was confirmed by the owner on 2026-12-17.
 
 ### D54 — Flips happen at one open
 Decided by the owner on 2026-12-17, before any experiment was run; replaces the rule of `SDD.md` §6.2 that a flip takes two bars. When a position closes, by its exit condition or by a risk exit, and the other side wants to enter on that same bar, the new position is opened at the same open. The side that was closed cannot be re-entered on that bar. A flip is an entry, so it counts as a trade, and it trades twice the notional. **Why:** for a strategy that enters on crosses, the cross that ends the long position is also the short entry, and a bar later it is over. Under the old rule such a strategy held one side only, decided by the first cross of the window (on NIFTY 50, 20/100-day averages: no short day in E-C, no long day in E-B).
+
+## Proposed 2026-12-17 — costs
+
+### D55 — Roll cost, and what the costs leave out
+`CONFIG.md` §6 gives a roll cost "per month, applied while a position is held" without saying when it is charged. **Proposal:**
+
+1. **Roll cost.** 2 bps a month become 2/21 bps on every trading day with a position, long or short. **Why:** the spot series has no roll dates, and a share per day treats short and long holding periods alike. It does not change with the slippage multiplier of `low` and `high`. **Alternative:** the full amount on each expiry day.
+2. **Today's rates for all years.** The charges checked on 2026-12-09 are applied from 2010 on. Taxes and fees were different in the past. To be stated in the paper.
+3. **Futures premium.** Index strategies earn the spot return (D11). A real long futures position earns less by the premium at which the next contract is bought; the roll jumps measured above put it at about 3.8% a year, a short position earns that much more, and the 2 bps a month do not cover it. This goes with the zero risk-free rate (D22): neither financing nor interest is counted. It favours strategies that are mostly long in raw Sharpe; the excess Sharpe behind the primary label (D24) compares with a benchmark that has the same error. To be stated in the paper.
 
 ## Decisions to make later
 

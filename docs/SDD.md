@@ -193,7 +193,7 @@ For each trial, perturbed variants of the spec (`STRATEGY_SPEC.md` §7) are back
 
 ### 6.5 Costs
 
-Costs are computed from component rates per side, not from a single hand-typed total. Profiles are in `CONFIG.md` §6. Profile `none` gives the costs-off results.
+Costs are computed from component rates per side, not from a single hand-typed total. Profiles are in `CONFIG.md` §6. Profile `none` gives the costs-off results. Stocks pay the delivery rates; indices and futures the futures rates. Each day is charged, as a fraction of notional, for what is traded at its open (a flip trades twice the notional) and for the roll cost if a position is held (D55). The brokerage cap in rupees uses the assumed notional of the config at every price level.
 
 ### 6.6 Sharpe
 

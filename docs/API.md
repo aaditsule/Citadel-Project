@@ -224,8 +224,14 @@ def era_positions(spec: StrategySpec, bars: pd.DataFrame, era: Era,
     # status, direction_applied, in_sample, oos, is_trades, oos_trades (D52, D53).
     # bars include the history before the era; oos is None if they end before it.
 
-class CostModel:
-    def cost(self, side: Literal["buy", "sell"], notional: float) -> float
+@dataclass(frozen=True)
+class CostModel:                                     # one profile, one market segment
+    @classmethod
+    def from_config(cls, costs: CostsConfig, profile: str, kind: str) -> CostModel
+    def cost(self, side: Literal["buy", "sell"], notional: float) -> float    # rupees
+    def rate(self, side: Literal["buy", "sell"]) -> float                     # per rupee traded
+    holding_rate: float                              # per rupee held and trading day (D55)
+    def daily(self, positions: np.ndarray) -> np.ndarray   # per day, fraction of notional
 ```
 
 ### 1.5 Generators (`alphaillusion.generators`)

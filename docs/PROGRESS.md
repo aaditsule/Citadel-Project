@@ -9,7 +9,7 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M4.4 (cost model). Also open: M5.1 (grid generator). |
+| Next task | M4.5 (returns, golden cases). Also open: M5.1 (grid generator). Owner: Q25 |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
 | Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily data was frozen and verified on 2026-12-17. Enter the manifest hash in `PREREGISTRATION.md` §3 when it is finalised, and the stocks left out of E-H in §2 (D47). Answer Q9 before M6.8 |
 
@@ -112,7 +112,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M4.1 | Indicators with reference tests | Done | 2026-12-17 | T-B5 and T-B6 pass, and the truncation test for every indicator. D50 confirmed |
 | M4.2 | Condition evaluation to boolean arrays, including lags and crosses | Done | 2026-12-17 | T-B3 passes. T-B4 passes for signals; its part about positions comes with M4.3. D51 confirmed |
 | M4.3 | Position state machine, risk exits, era handling, warm-up | Done | 2026-12-17 | T-B4, T-B11 and T-B13 pass; T-B12 passes for the status, its Sharpe part comes with M4.5. Flips changed by D54 |
-| M4.4 | Cost model from component rates | Not started | | |
+| M4.4 | Cost model from component rates | Done | 2026-12-17 | T-B8 passes. T-B9 passes for the daily costs; its part about returns comes with M4.5. D55 proposed |
 | M4.5 | Return calculation with next-open fills | Not started | | |
 | M4.6 | `run_many` with indicator cache and multiprocessing | Not started | | |
 | M4.7 | vectorbt cross-check harness | Not started | | |
@@ -240,6 +240,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Q22 | What happens to a strategy in era E-A, which starts where the data starts and so has no bars for warm-up? Suggested: it stays flat until all its operands have values, those days count as flat days, and `not_applicable` is kept for a strategy that gets no value before the in-sample window ends. See the discovery of this date. Needed for M4.3 | 2026-12-17 | Agreed 2026-12-17, as suggested (D52) |
 | Q23 | Allow a long/short strategy to flip at one open, when the exit of one side and the entry of the other are true on the same bar? Suggested: yes; it changes `SDD.md` §6.2. See the discovery of this date. Needed for M4.5, whose golden cases depend on it | 2026-12-17 | Agreed 2026-12-17 (D54) |
 | Q24 | Confirm D53, the remaining position rules? Suggested: yes. Better before M4.5 | 2026-12-17 | Confirmed 2026-12-17 |
+| Q25 | Confirm D55: the roll cost spread over the days held, today's rates for all years, and the futures premium left out and stated? Suggested: yes. Better before M4.5 | 2026-12-17 | |
 
 ## Discoveries and deviations
 
@@ -305,6 +306,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-17 | M4.4 | `backtest/costs.py`: `CostModel`. One buy and one sell per profile worked out by hand in rupees. Round trip in `realistic`: 32.3 bps for a stock, 10.0 bps for an index, plus 24 bps a year of roll cost while held. Writing it down showed that the futures premium is not charged (D55) | Owner: Q25. Then M4.5 |
 | 2026-12-17 | M4.3 | Owner agreed to Q23 and Q24. D54: a flip at one open, after signal and risk exits alike; a flip counts as a trade. The tests of the two-bar rule were replaced by tests of the new one | M4.4 |
 | 2026-12-17 | M4.3 | `backtest/positions.py`: `hold`, `era_positions`. Tested by hand and against a reference that goes trade by trade. A case by hand found that 100 x (1 + 10/100) is just above 110, so an exact take-profit was missed; the formula was changed, not the test. A plain Python loop, no Numba: about 2.7 ms per backtest of two windows, indicators included; speed is M4.6. D51 confirmed, D52 recorded | Owner: Q23, Q24. Then M4.4 |
 | 2026-12-17 | M4.2 | `backtest/signals.py`: `compute_signals`, `signal_warmup`. Tested against a bar-by-bar reference on random and fixture specs, by hand, and for look-ahead by cutting off and shocking the future. Three planted bugs were all caught by the reference tests; the look-ahead tests alone caught one of the two that look ahead. Made-up bars moved to `tests/helpers/bars.py`. D50 confirmed | Owner: Q22, Q21. Then M4.3 |
