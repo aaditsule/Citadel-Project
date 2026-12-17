@@ -170,6 +170,13 @@ def test_jump_is_for_review_and_not_a_failure() -> None:
     assert summarise([result]).passed
 
 
+def test_no_jump_from_a_zero_price() -> None:
+    frame = bars()
+    for column in ("open", "high", "low", "close"):
+        frame.loc[0, column] = 0.0
+    assert names(run(frame)) == ["ohlc"]
+
+
 def test_report_shows_no_size_from_the_holdout_period() -> None:
     frame = bars()
     for column in ("open", "high", "low", "close"):
@@ -241,6 +248,9 @@ def test_stored_calendar_against_the_circulars() -> None:
 @pytest.mark.parametrize(
     ("day", "kind"),
     [
+        (date(2013, 11, 14), "trading"),  # Moharram was moved to the 15th
+        (date(2013, 11, 15), "closed"),
+        (date(2012, 4, 28), "session"),  # system test on a Saturday
         (date(2014, 4, 24), "closed"),  # election in Mumbai
         (date(2023, 6, 28), "trading"),  # Bakri Id was moved to the 29th
         (date(2023, 6, 29), "closed"),

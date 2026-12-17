@@ -144,7 +144,8 @@ def check_bars(
     )
     found("ohlc", day[~consistent])
     change = bars["close"] / bars["close"].shift(1) - 1
-    jump = change.abs() > JUMP_THRESHOLD
+    # A return from a zero price means nothing; the price itself is an ohlc failure.
+    jump = (change.abs() > JUMP_THRESHOLD) & (bars["close"].shift(1) > 0)
     sizes = [
         f"{d} {size:+.1%}"
         for d, size in zip(day[jump], change[jump], strict=True)

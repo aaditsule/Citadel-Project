@@ -3,14 +3,15 @@
 # closed: a weekday without trading. session: a weekend day or holiday with a special session; a bar may exist.
 # NSE/CMTR/<n> is the circular https://nsearchives.nseindia.com/content/circulars/CMTR<n>.pdf (cmtr<n>.pdf before 2011-12).
 # Planned holidays come from NSE's yearly circulars, read on 2026-12-16. Later changes have their own source.
-# Cross-checked against exchange_calendars 4.13.4 (XBOM) and pandas_market_calendars 5.7.2 (NSE). One open point:
-# Moharram 2013 is 2013-11-14 in the circular and in the first, 2013-11-15 in the second.
-# The three business-standard.com articles (2014-04-24, 2014-10-15, 2024-11-20) could not be opened; their headlines
-# state the date, and the packages above have the closures too.
-# Special Saturday sessions before 2015 were not found in a source; the data checks report any such bar.
+# Cross-checked against exchange_calendars 4.13.4 (XBOM) and pandas_market_calendars 5.7.2 (NSE), and on 2026-12-17
+# against the fetched data, which showed Moharram 2013 on the 15th and seven Saturday sessions from 2010 to 2014.
+# Each was then entered from the source given. NSE/FAOP/23300 is at https://www.kotaksecurities.com/pdf/LiveSession_11May_FNO.pdf
+# The four business-standard.com articles (2012-09-08, 2014-04-24, 2014-10-15, 2024-11-20) could not be opened; their
+# headlines state the date. The packages above have the three closures too, and the data has bars for 2012-09-08.
 date,kind,description,source
 2010-01-01,closed,New Year,NSE/CMTR/13713
 2010-01-26,closed,Republic Day,NSE/CMTR/13713
+2010-02-06,session,Special Saturday session,https://taxguru.in/sebi/nse-bse-to-hold-90-minute-special-trading-session-on-saturday.html
 2010-02-12,closed,Mahashivratri,NSE/CMTR/13713
 2010-03-01,closed,Holi,NSE/CMTR/13713
 2010-03-24,closed,Ram Navmi,NSE/CMTR/13713
@@ -34,14 +35,18 @@ date,kind,description,source
 2011-11-07,closed,Bakri Id,NSE/CMTR/16348
 2011-11-10,closed,Gurunanak Jayanti,NSE/CMTR/16348
 2011-12-06,closed,Moharum,NSE/CMTR/16348
+2012-01-07,session,Special Saturday session,https://www.cse-india.com/upload/CSE%20Notices%20&%20Circulars/2012/Notice050112_1.htm
 2012-01-26,closed,Republic Day,NSE/CMTR/19539
 2012-02-20,closed,Mahashivratri,NSE/CMTR/19539
+2012-03-03,session,Special Saturday session,https://www.businesstoday.in/story/stock-markets-special-session-mar-3-2012/1/22892.html
 2012-03-08,closed,Holi,NSE/CMTR/19539
 2012-04-05,closed,Mahavir Jayanti,NSE/CMTR/19539
 2012-04-06,closed,Good Friday,NSE/CMTR/19539
+2012-04-28,session,Special Saturday session,NSE/CMTR/20561
 2012-05-01,closed,May Day,NSE/CMTR/19539
 2012-08-15,closed,Independence Day,NSE/CMTR/19539
 2012-08-20,closed,Ramzan ID,NSE/CMTR/19539
+2012-09-08,session,Special Saturday session,https://www.business-standard.com/article/markets/bse-nse-to-hold-special-trading-on-sep-8-112082700143_1.html
 2012-09-19,closed,Ganesh Chaturthi,NSE/CMTR/19539
 2012-10-02,closed,Gandhi Jayanti,NSE/CMTR/19539
 2012-10-24,closed,Dasera,NSE/CMTR/19539
@@ -54,6 +59,7 @@ date,kind,description,source
 2013-04-19,closed,Ram Navmi,NSE/CMTR/22317
 2013-04-24,closed,Mahavir Jayanti,NSE/CMTR/22317
 2013-05-01,closed,May Day,NSE/CMTR/22317
+2013-05-11,session,Special Saturday session,NSE/FAOP/23300
 2013-08-09,closed,Ramzan ID,NSE/CMTR/22317
 2013-08-15,closed,Independence Day,NSE/CMTR/22317
 2013-09-09,closed,Ganesh Chaturthi,NSE/CMTR/22317
@@ -61,10 +67,11 @@ date,kind,description,source
 2013-10-16,closed,Bakri ID,NSE/CMTR/22317
 2013-11-03,session,Diwali-Laxmi Puja; Muhurat trading,NSE/CMTR/22317
 2013-11-04,closed,Diwali -Balipratipada,NSE/CMTR/22317
-2013-11-14,closed,Moharram,NSE/CMTR/22317
+2013-11-15,closed,Moharram; moved from 2013-11-14,https://www.businesstoday.in/markets/stocks/story/stock-markets-closed-for-muharram-on-november-15-not-14-43430-2013-11-13
 2013-12-25,closed,Christmas,NSE/CMTR/22317
 2014-02-27,closed,Mahashivratri,NSE/CMTR/25326
 2014-03-17,closed,Holi,NSE/CMTR/25326
+2014-03-22,session,Special Saturday session,https://zerodha.com/marketintel/bulletin/52847/mis-square-off-timings-for-special-trading-session-march-222014
 2014-04-08,closed,Ram Navami,NSE/CMTR/25326
 2014-04-14,closed,Dr. Baba Saheb Ambedkar Jayanti,NSE/CMTR/25326
 2014-04-18,closed,Good Friday,NSE/CMTR/25326
