@@ -311,6 +311,17 @@ The earlier of the two bars is kept on this day, through `data.keep_first_bar`. 
 
 The Bank Nifty future gives the same picture, and Reuters reported the index down 1.37% on 2015-08-11 (figure from a search result; the article was not opened). On 2015-06-29 and 2015-11-11 the same test confirms the later bar; on 2015-07-02 the two bars differ by 0.1% and it cannot tell. A screen of about 3,680 development days of both indices for one-day errors that reverse the next day finds no other case.
 
+## Measured 2026-12-17 — futures rolls (condition on D11)
+
+Kite's continuous series is a plain concatenation of contracts, not back-adjusted. Measured on development data as the daily change of log(future / spot), in percent; expiry is taken as the last Thursday of the month, or the trading day before it if that is a holiday.
+
+| Day after expiry | Expiries | Median | Mean | Median size | 90th percentile of size |
+| --- | --- | --- | --- | --- | --- |
+| NIFTY-FUT | 169 | +0.335 | +0.317 | 0.357 | 0.703 |
+| BANKNIFTY-FUT | 164 | +0.323 | +0.312 | 0.380 | 0.834 |
+
+On the other days around expiry the median size is 0.06 to 0.11. The jumps add up to about 3.8% a year, a gain that a long position would not have earned. They are not negligible, so the condition for revisiting D11 is not met. **Proposed outcome:** D11 stands. The futures robustness runs must deal with roll days before they are used; how is not decided. Awaiting the owner (Q14).
+
 ## Decisions to make later
 
 | ID | Question | Needed by |

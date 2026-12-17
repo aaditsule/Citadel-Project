@@ -115,17 +115,20 @@ An instrument without exactly one match in the master stops the fetch, with ever
 - Continuous data is available for `day` candles only, which matches the plan ("continuous index futures, daily only").
 - The instrument master lists only live contracts. Expired contracts' tokens cannot be looked up later.
 - Using a current contract's token with `continuous=1` and older `from`/`to` dates returns the earlier contracts' data.
-- **To verify in M1:** whether the series is back-adjusted at rolls. If it is a plain concatenation, roll dates will show jumps equal to the calendar spread. Measure the return on each monthly expiry's following day against the spot index return; record the finding in `DECISIONS.md` under D11.
+- The series is **not** back-adjusted (measured 2026-12-17). It switches to the next contract on the day after expiry, with a median jump of about +0.33% against spot. Figures are in `DECISIONS.md`, "Measured 2026-12-17".
 
 ## 8. Known data limitations
 
 | Issue | Impact | Handling |
 | --- | --- | --- |
 | Survivorship bias | The instrument list covers current listings; delisted stocks and past index members are missing | Index-level headline (D4); limitation stated; optional rebuild from NSE archives later |
-| Corporate actions | Adjustment of historical candles for splits and bonuses must be confirmed, not assumed; dividend adjustment is not expected | Manual spot-check of 5–10 known splits and bonuses, recorded in `artifacts/data/corporate_actions.md` |
+| Splits and bonuses | Prices are adjusted: nine known events checked, no break. Volume is adjusted too, except for EICHERMOT before 2020-08-24 | Recorded in `artifacts/data/corporate_actions.md`; EICHERMOT is Q16 |
+| Demergers | Zerodha's support page says they are adjusted; CGPOWER, ADANIENT, GRASIM and MOTHERSON show breaks of 12% to 190% | Open (Q15) |
+| Dividends | Ordinary dividends are not adjusted. Two large falls that fit big dividends (COALINDIA 2014-01-17, HINDZINC 2016-04-06) are not adjusted either | Limitation stated |
+| Odd opening prices | 54 stock-days open more than 12% off and reverse the same day, 47 of them before April 2013. Orders fill at the open, so they can create false gains or losses. The indices have none | Open (Q17) |
 | Expired options | No history | Options are out of scope |
 | Session change | Per the research plan: since 3 Aug 2026, closing-auction stocks trade continuously only until 3:15 PM, and F&O runs to 3:40 PM | Daily bars: check for a break in the close definition around that date. Minute bars: treat as a structural break or end the intraday sample before it |
-| Daily close definition | The daily "close" may be the exchange's official close rather than the last trade | Record which it is during the spot-check; it matters for comparing with bhavcopy |
+| Daily close definition | Daily bars come from the exchange's bhavcopy, so the close is the official close, not the last trade: the weighted average of the last 30 minutes, or the closing-auction price for stocks in the auction (Zerodha support pages, read 2026-12-17) | Comparable with bhavcopy; differs from the last minute bar |
 | Minute history depth | Intraday history starts around 2015 and varies by instrument | Robustness only; record actual coverage in the manifest |
 | Missing or late candles | Occasional gaps | Data checks against the NSE trading calendar |
 | Special sessions | Muhurat and other special sessions produce short days | Flag in data checks; keep in daily data |
