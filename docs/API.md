@@ -92,7 +92,16 @@ class BarStore:                                      # load_bars uses default_st
 def default_store() -> BarStore
     # ALPHA_ARTIFACTS_DIR, and holdout_start from configs/base.yaml (never an experiment file).
 
-def load_bars_with_holdout(symbol: str, interval: Interval, token: HoldoutToken) -> pd.DataFrame
+# holdout.py
+def guard_state(repo: Path, artifacts_dir: Path) -> GuardState
+    # prereg_committed, prereg_final, tree_clean, git_commit, prereg_sha256, ledger;
+    # .obstacles lists why the final run would be refused.
+def issue_token(repo: Path, artifacts_dir: Path, run_id: str) -> HoldoutToken
+    # Writes the ledger and so USES UP THE HOLDOUT. Only for `alpha holdout run`.
+    # HoldoutError, with nothing written, if a condition is not met.
+def load_bars_with_holdout(symbol: str, interval: Interval, token: HoldoutToken,
+                           *, store: BarStore | None = None) -> pd.DataFrame
+    # Development and holdout bars together. HoldoutError without the ledger's own token.
 
 # manifest.py
 def load_manifest(data_dir: Path) -> Manifest        # ManifestError if absent or damaged
@@ -541,7 +550,7 @@ Entry point `alpha`. Every command accepts `--config` where relevant and exits n
 | `alpha gen llm [--dry-run]` | Build or resume the LLM pool; `--dry-run` prints the plan and cost estimate |
 | `alpha run <experiment.yaml> [--force]` | Run a development experiment |
 | `alpha detector train` / `alpha detector eval` | Train and evaluate the detector |
-| `alpha holdout status` | Show guard state |
+| `alpha holdout status` | Show guard state and what still blocks the final run |
 | `alpha holdout run` | The single final run; asks for typed confirmation |
 | `alpha figures build [fig_id]` | Build paper figures and tables |
 | `alpha repro` | Verify manifest, then rebuild all metrics, figures and tables from stored trial logs |

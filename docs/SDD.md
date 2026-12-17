@@ -283,11 +283,12 @@ Feature scalers are fitted on the training split only.
 ## 11. Holdout guard
 
 - Holdout bars are stored under `artifacts/data/holdout/`.
-- `data.store.load_bars()` never reads that directory. Only `load_bars_with_holdout()` does, and it requires a `HoldoutToken`.
+- `data.store.load_bars()` never reads that directory. Only `data.holdout.load_bars_with_holdout()` does, and it requires a `HoldoutToken`. (`alpha data freeze` writes the directory and `alpha data verify` hashes its files.) A test lists the modules that may use the token or this function.
 - The raw responses under `artifacts/data/raw/` include the holdout period. Only the data checks and the freeze read them, through `read_raw_bars()`; no analysis code may, and the coding agent does not open them.
 - The boundary is enforced on both sides of the development files: the writer refuses any row on or after `holdout_start`, and the reader filters on it whatever the file holds. The date is read from `configs/base.yaml`, so an experiment config cannot move it.
-- A `HoldoutToken` is issued only by `alpha holdout run`, which checks: `docs/PREREGISTRATION.md` is committed and marked final; the working tree is clean; `holdout_ledger.json` does not exist.
-- On issue, the ledger is written with timestamp, git commit, pre-registration hash and run ID. A second attempt fails.
+- A `HoldoutToken` is issued only by `alpha holdout run`, which checks: `docs/PREREGISTRATION.md` is committed and marked final (its status line begins `Status: **FINAL**`); the working tree is clean, untracked files included; `holdout_ledger.json` does not exist.
+- On issue, the ledger is written with timestamp, git commit, pre-registration hash (of the committed file), run ID and the SHA-256 of the token's random secret. A second attempt fails. The secret itself is never stored, so a token cannot be rebuilt from the ledger and ends with its run. It affects no result, so it is not derived from the root seed.
+- Because the ledger is written before the run, a crash during the run uses up the holdout. What happens then is open (Q9 in `PROGRESS.md`) and must be settled before M6.8.
 - The REST service has no code path that takes a token. It serves E-H results only by reading a completed run.
 
 This is a guard against mistakes, not against a determined user. The ledger and the git history are the evidence.

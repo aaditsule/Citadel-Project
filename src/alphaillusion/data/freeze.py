@@ -15,6 +15,7 @@ import pandas as pd
 from alphaillusion.config.models import DataConfig, InstrumentClass, Interval
 from alphaillusion.data.bars import check_symbol, require_daily
 from alphaillusion.data.checks import CheckReport, run_checks, universe_symbols
+from alphaillusion.data.holdout import LEDGER_NAME
 from alphaillusion.data.kite_fetch import Journal, JournalEntry, read_raw_bars
 from alphaillusion.data.manifest import (
     MANIFEST_NAME,
@@ -32,7 +33,6 @@ from alphaillusion.data.manifest import (
 from alphaillusion.data.store import BarStore, midnight, write_parquet
 from alphaillusion.data.universe import load_stock_list
 
-LEDGER_NAME = "holdout_ledger.json"
 INTERVAL: Interval = "day"
 """Minute bars are added with their fetch (M1.12)."""
 

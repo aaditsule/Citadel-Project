@@ -323,7 +323,27 @@ def detector_eval(config: ConfigOption = None) -> None:
 @holdout_app.command("status")
 def holdout_status() -> None:
     """Show guard state."""
-    _not_implemented("M1.8")
+    from alphaillusion.config import ConfigError, load_env
+    from alphaillusion.data.holdout import HoldoutError, guard_state
+
+    try:
+        state = guard_state(Path("."), load_env().artifacts_dir)
+    except (ConfigError, HoldoutError) as exc:
+        typer.echo(f"Holdout status unknown: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    if state.ledger is None:
+        typer.echo("Holdout: locked, not used.")
+    else:
+        used = state.ledger
+        typer.echo(f"Holdout: used on {used.used_at:%Y-%m-%d %H:%M} UTC by run {used.run_id}.")
+        typer.echo(f"  git commit               {used.git_commit}")
+        typer.echo(f"  pre-registration SHA-256 {used.prereg_sha256}")
+    if state.obstacles:
+        typer.echo("The final run would be refused:")
+        for text in state.obstacles:
+            typer.echo(f"  - {text}")
+    else:
+        typer.echo("Every condition for the final run is met.")
 
 
 @holdout_app.command("run")

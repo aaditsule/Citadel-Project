@@ -74,6 +74,16 @@ def write_parquet(bars: pd.DataFrame, path: Path) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def read_parquet(path: Path, keep: pc.Expression | None = None) -> pd.DataFrame:
+    """Bars of one file, only the rows matching ``keep``."""
+    with path.open("rb") as handle:
+        stored = pq.read_schema(handle)
+    if not stored.equals(_ARROW_SCHEMA):
+        raise BarSchemaError(f"{path} does not have the bar schema of SDD 5.1")
+    table = pq.read_table(path, filters=keep, partitioning=None)
+    return normalise_bars(table.to_pandas(types_mapper={pa.int64(): pd.Int64Dtype()}.get))
+
+
 @dataclass(frozen=True)
 class BarStore:
     artifacts_dir: Path
@@ -136,12 +146,7 @@ class BarStore:
         keep = pc.field("ts") < pa.scalar(midnight(stop), pa.timestamp("us", tz=IST))
         if start is not None:
             keep &= pc.field("ts") >= pa.scalar(midnight(start), pa.timestamp("us", tz=IST))
-        with path.open("rb") as handle:
-            stored = pq.read_schema(handle)
-        if not stored.equals(_ARROW_SCHEMA):
-            raise BarSchemaError(f"{path} does not have the bar schema of SDD 5.1")
-        table = pq.read_table(path, filters=keep, partitioning=None)
-        return normalise_bars(table.to_pandas(types_mapper={pa.int64(): pd.Int64Dtype()}.get))
+        return read_parquet(path, keep)
 
 
 def default_store() -> BarStore:
