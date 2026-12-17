@@ -179,13 +179,21 @@ def test_daily_bars_are_stamped_with_their_date(market: Market) -> None:
     assert manifest.instruments[1].holdout_bars == 5
 
 
-def test_two_bars_for_one_day_are_never_frozen(market: Market) -> None:
-    rows = [[f"{d}T00:00:00+0530", *[100.0] * 4, 7] for d in DAYS]
-    rows.insert(3, [f"{DAYS[2]}T09:15:00+0530", *[101.0] * 4, 7])
-    market.add("AAA", batch="b-r0", rows=rows)
-    with pytest.raises(FreezeError, match=f"AAA has more than one bar on {DAYS[2]}"):
-        market.freeze(accept_failed_checks=True)
-    assert not (market.data_dir / "dev").exists()
+def test_of_two_bars_for_one_day_the_later_is_kept(market: Market) -> None:
+    rows = [[f"{d}T10:00:00+0530", *[100.0] * 4, 7] for d in DAYS]
+    later = [f"{DAYS[2]}T11:54:10+0530", *[102.0] * 4, 7]
+    earlier = [f"{DAYS[6]}T09:15:00+0530", *[98.0] * 4, 7]
+    # The order in the response does not matter.
+    market.add("AAA", batch="b-r0", rows=[later, *rows, earlier])
+    with pytest.raises(FreezeError, match="--accept-failed-checks"):
+        market.freeze()
+    entry = market.freeze(accept_failed_checks=True).instruments[1]
+    assert entry.repeated_days == [DAYS[2], DAYS[6]]
+    assert entry.dev_bars + entry.holdout_bars == len(DAYS)
+    bars = market.store.load_bars("AAA")
+    assert list(bars["ts"].dt.date) == DEV_DAYS
+    expected = [102.0 if d == DAYS[2] else 100.0 for d in DEV_DAYS]
+    assert list(bars["close"]) == expected
 
 
 # --------------------------------------------------------------------------- T-D8

@@ -47,6 +47,8 @@ class FrozenInstrument(_Frozen):
     holdout_bars: int
     before_listing_dropped: int = 0
     """Source rows from before ``data.listed_from``, left out of the bar files (D43)."""
+    repeated_days: list[date] = []
+    """Days for which the source had several bars; the latest one is kept (D44)."""
 
 
 class FrozenUniverse(_Frozen):

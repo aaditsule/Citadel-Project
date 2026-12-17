@@ -111,7 +111,7 @@ def verify_manifest(data_dir: Path, holdout_start: date) -> list[ManifestMismatc
 def manifest_hash(data_dir: Path) -> str             # SHA-256 of manifest.json itself
 # Manifest: source, start, freeze_date, holdout_start, fetched_from, fetched_to, fetch_rounds,
 # checks_passed, universe, instruments (first, last, dev_bars, holdout_bars,
-# before_listing_dropped), files (path,
+# before_listing_dropped, repeated_days), files (path,
 # sha256, rows), history. Dates, counts and hashes only.
 
 # freeze.py

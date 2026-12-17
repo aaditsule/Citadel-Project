@@ -8,6 +8,7 @@ freeze again completes it.
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -72,9 +73,9 @@ def freeze_data(
     instruments: list[tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]] = []
     for symbol, kind in universe_symbols(data.universe):
         raw, early = read_instrument_bars(data, data_dir, symbol)
-        bars = _stamp_daily(raw.bars, symbol)
+        bars, repeated = _one_bar_a_day(raw.bars)
         used += journal.entries(symbol, INTERVAL)
-        instruments.append(_split(bars, check_symbol(symbol), kind, store, len(early)))
+        instruments.append(_split(bars, check_symbol(symbol), kind, store, len(early), repeated))
 
     files = [FrozenFile(path=f"raw/{e.file}", sha256=e.sha256, rows=e.rows) for e in used]
     for path in raw_dir.glob("instruments_*.csv"):
@@ -120,18 +121,23 @@ def freeze_data(
     return manifest, report
 
 
-def _stamp_daily(bars: pd.DataFrame, symbol: str) -> pd.DataFrame:
-    """Daily bars carry the session date at 00:00 IST (SDD 5.1). Kite gives some of them
-    the time of the session or of its own update."""
+def _one_bar_a_day(bars: pd.DataFrame) -> tuple[pd.DataFrame, list[date]]:
+    """Daily bars stamped with the session date at 00:00 IST (SDD 5.1), and the days that
+    had several. Kite gives some bars the time of the session or of its own update; of
+    several bars for one day the latest is kept (D44). ``bars`` is in time order."""
     ts = bars["ts"].dt.normalize()
-    if bool(ts.duplicated().any()):
-        days = ", ".join(str(d) for d in ts[ts.duplicated()].dt.date)
-        raise FreezeError(f"{symbol} has more than one bar on {days}; no rule says which to keep")
-    return normalise_bars(bars.assign(ts=ts))
+    replaced = ts.duplicated(keep="last")
+    repeated = sorted(set(ts[replaced].dt.date))
+    return normalise_bars(bars.assign(ts=ts)[~replaced]), repeated
 
 
 def _split(
-    bars: pd.DataFrame, symbol: str, kind: InstrumentClass, store: BarStore, dropped: int
+    bars: pd.DataFrame,
+    symbol: str,
+    kind: InstrumentClass,
+    store: BarStore,
+    dropped: int,
+    repeated: list[date],
 ) -> tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]:
     late = bars["ts"] >= midnight(store.holdout_start)
     dev, holdout = bars[~late], bars[late]
@@ -145,6 +151,7 @@ def _split(
         dev_bars=len(dev),
         holdout_bars=len(holdout),
         before_listing_dropped=dropped,
+        repeated_days=repeated,
     )
     return frozen, dev, holdout
 
