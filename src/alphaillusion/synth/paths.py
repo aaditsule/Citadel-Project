@@ -1,4 +1,4 @@
-"""One signal-free price path from a source series (D18, D28). Pure functions.
+"""One signal-free price path from a source series (D18, D28, D49). Pure functions.
 
 Every day after the first is taken apart into log moves: the gap from the previous close
 to the open, and the high, low and close relative to the open. The mean close-to-close
@@ -85,17 +85,18 @@ def _gaussian(days: _Days, rng: np.random.Generator) -> _Days:
 def make_path(bars: pd.DataFrame, method: SynthMethod, rng: np.random.Generator) -> pd.DataFrame:
     """A synthetic path with the dates, columns and first bar of ``bars``.
 
-    ``shuffle``: the demeaned days in random order, each with its volume and open
-    interest. ``sign_flip``: the demeaned days in place, each mirrored with probability
-    one half. ``gaussian``: normal returns of the same volatility. The last two keep
-    volume and open interest at their dates. The mean *log* return is what is removed,
-    so the mean simple return stays at about half the variance.
+    ``shuffle``: the demeaned days drawn at random with replacement, each with its volume
+    and open interest, so that no window of a path says anything about another (D49).
+    ``sign_flip``: the demeaned days in place, each mirrored with probability one half.
+    ``gaussian``: normal returns of the same volatility. The last two keep volume and
+    open interest at their dates. The mean *log* return is what is removed, so the mean
+    simple return stays at about half the variance.
     """
     days = _take_apart(bars)
     n = len(days.gap)
     order = np.arange(n)
     if method == "shuffle":
-        order = rng.permutation(n)
+        order = rng.integers(0, n, n)
         days = _Days(days.gap[order], days.high[order], days.low[order], days.close[order])
     elif method == "sign_flip":
         days = _mirror(days, np.where(rng.random(n) < 0.5, -1.0, 1.0))

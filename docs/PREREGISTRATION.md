@@ -36,7 +36,7 @@ State each "supports the claim if" as a numeric criterion before finalising. H3b
 | Detector baselines | DSR only; IS Sharpe only; IS trade count only (D30) |
 | N values reported | ______ (none above one tenth of pool size, D29) |
 | Interval method | Cluster bootstrap by (instrument, era); synthetic path on signal-free data (D29) |
-| Signal-free methods | Primary `shuffle`; also `gaussian`, `sign_flip` (D28) |
+| Signal-free methods | Primary `shuffle`; also `gaussian`, `sign_flip` (D28); `shuffle` draws days with replacement (D49) |
 | PBO blocks | ______ |
 | N_eff method (primary) | ______ |
 | Multiple-comparison handling across H1–H5 | ______ |

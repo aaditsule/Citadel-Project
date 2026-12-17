@@ -161,7 +161,7 @@ Market data is not redistributed. The paper will publish the SHA-256 manifest, t
 | Trial log | The table of every trial, written before any selection |
 | Era | A paired in-sample and out-of-sample date range (E-A, E-B, E-C, E-H) |
 | Holdout | Era E-H's out-of-sample window: the final 24 months, used once |
-| Signal-free data | Synthetic bars with no exploitable structure: a demeaned day-shuffle of real bars, Gaussian returns at matched volatility, or real bars with each day's direction randomly flipped |
+| Signal-free data | Synthetic bars with no exploitable structure: real days with the average return removed, drawn in random order; Gaussian returns at matched volatility; or real bars with each day's direction randomly flipped |
 | Exposure | A strategy's average daily position (−1, 0 or +1) over a window |
 | Excess Sharpe | Sharpe of the strategy's return minus buy-and-hold scaled to the strategy's exposure; it measures timing, not market direction |
 | Best-of-N | The strategy with the highest IS Sharpe among N drawn from a pool |

@@ -66,23 +66,36 @@ def paths(bars: pd.DataFrame, method: str, n: int) -> list[pd.DataFrame]:
 BARS = source()
 
 
-def test_shuffle_keeps_the_returns_and_removes_the_drift() -> None:  # T-Y1
-    r = log_returns(make_path(BARS, "shuffle", np.random.default_rng(1)))
-    assert abs(r.mean()) < 1e-12
-    np.testing.assert_allclose(np.sort(r), np.sort(demeaned(BARS)), atol=1e-12)
-    assert not np.allclose(r, demeaned(BARS))
+def test_shuffle_draws_days_of_the_source_without_drift() -> None:  # T-Y1
+    known = np.sort(demeaned(BARS))
+    all_paths = [log_returns(p) for p in paths(BARS, "shuffle", 100)]
+    for r in all_paths[:20]:
+        right = np.clip(np.searchsorted(known, r), 1, len(known) - 1)
+        nearest = np.minimum(np.abs(known[right] - r), np.abs(known[right - 1] - r))
+        assert nearest.max() < 1e-12
+        # With replacement, about 1 - 1/e = 63.2% of the days appear.
+        assert len(np.unique(r.round(10))) / len(r) == pytest.approx(0.632, abs=0.04)
+    means = np.array([r.mean() for r in all_paths])
+    assert abs(means.mean()) < 4 * means.std(ddof=1) / np.sqrt(len(means))
+
+
+def test_shuffle_does_not_tie_one_window_to_the_next() -> None:  # D49
+    # A permutation would give a correlation of -1 between the means of the two halves.
+    halves = np.array(
+        [[h.mean() for h in np.array_split(log_returns(p), 2)] for p in paths(BARS, "shuffle", 200)]
+    )
+    assert abs(np.corrcoef(halves.T)[0, 1]) < 4 / np.sqrt(len(halves))
 
 
 def test_shuffle_moves_whole_days() -> None:
     # Bar shape relative to the open, with the day's volume, is one unit.
     path = make_path(BARS, "shuffle", np.random.default_rng(1))
 
-    def shapes(bars: pd.DataFrame) -> Floats:
-        p = bars[["high", "low", "close"]].div(bars["open"], axis=0).iloc[1:]
-        rows = np.column_stack([bars["volume"].to_numpy(dtype=np.float64)[1:], p.to_numpy()])
-        return np.asarray(rows[np.lexsort(rows.T[::-1])])
+    def shapes(bars: pd.DataFrame) -> set[tuple[float, ...]]:
+        p = bars[["high", "low", "close"]].div(bars["open"], axis=0).iloc[1:].round(9)
+        return set(zip(bars["volume"].iloc[1:], *(p[c] for c in p), strict=True))
 
-    np.testing.assert_allclose(shapes(path), shapes(BARS), rtol=1e-9)
+    assert shapes(path) < shapes(BARS)
 
 
 @pytest.mark.parametrize("method", METHODS)

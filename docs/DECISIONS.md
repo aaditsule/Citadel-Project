@@ -346,6 +346,15 @@ The days are listed in `data.price_breaks`. An instrument is left out of every e
 ### D48 — EICHERMOT's volume and odd opening prices
 Both are kept as delivered and stated as limitations of the stock results. EICHERMOT's volume before 2020-08-24 is not adjusted for its 10:1 split, so volume signals are distorted while their lookback spans that day. On 54 stock-days, 47 of them before April 2013, the open lies more than 12% from the previous close and the price comes back the same day; orders fill at the open, so these days can create false gains or losses. The two indices have no such day. **Why:** any replacement value would be invented.
 
+## Decided 2026-12-17 — signal-free data
+
+### D49 — Shuffle with replacement (amends D18), and what the methods leave open
+Decided by the owner before any strategy was run on these data.
+
+1. **`shuffle` draws days with replacement.** D18 permuted them. **Why:** every permuted path holds the same days, so one whose in-sample days did well has only worse days left out of sample. In a test on NIFTY 50 (42 moving-average pairs plus holding, 3,000 paths, no costs) this gave the best in-sample long/short strategy a mean out-of-sample Sharpe of -0.05 to -0.08 (standard error 0.013); with replacement it was 0.00 to 0.02. H1 says this number stays near zero, so the data must not push it down. **Cost:** a path no longer has exactly the source's returns; about 63% of the days appear, some several times.
+2. **`gaussian` bars** follow a random walk within the day, as described in `SDD.md` §5.6.
+3. **The log mean is the one removed**, in all methods, as D18 says. The mean simple return stays at about half the variance, so holding the index keeps an annual Sharpe of about +0.08 (NIFTY 50) and +0.12 (NIFTY BANK). To be stated in the paper.
+
 ## Decisions to make later
 
 | ID | Question | Needed by |

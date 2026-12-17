@@ -20,7 +20,7 @@ from alphaillusion.ids import content_hash, deterministic_id
 from alphaillusion.seeds import derive_seeds, make_rng, spawn
 from alphaillusion.synth.paths import METHODS, make_path
 
-_BUILDER_VERSION = 1
+_BUILDER_VERSION = 2
 """Part of the ID: raise it when a change to the code changes the paths."""
 
 

@@ -52,7 +52,7 @@ Real market data never enters the repo.
 
 | ID | Test |
 | --- | --- |
-| T-Y1 | Shuffled path: mean daily log return is zero within tolerance; multiset of demeaned returns equals the source's |
+| T-Y1 | Shuffled path: every return is one of the source's demeaned returns; the mean daily log return is zero within tolerance over many paths; the means of two halves of a path are uncorrelated (D49) |
 | T-Y2 | OHLC consistency holds for every synthetic bar |
 | T-Y3 | Same seed gives identical paths; different seeds differ |
 | T-Y4 | Lag-1 autocorrelation of returns across many paths is centred on zero |

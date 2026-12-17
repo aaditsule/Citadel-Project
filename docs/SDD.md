@@ -157,11 +157,11 @@ Built by `synth/paths.py` from development bars (D18, D28). Each day after the f
 
 | Method | What happens to the days | Volume and open interest |
 | --- | --- | --- |
-| `shuffle` | Put in random order | Move with their day |
+| `shuffle` | Drawn at random with replacement (D49) | Move with their day |
 | `sign_flip` | Stay in place; each is mirrored with probability one half | Stay in place |
 | `gaussian` | Replaced by a random walk: independent normal gap and open-to-close moves, variances in the source's proportion and adding up to its close-to-close variance; high and low drawn from the distributions of a Brownian path's maximum and minimum | Stay in place |
 
-Paths are independent across instruments, methods and path numbers; the seed of a path depends on the root seed, the method, the instrument's name and the path number. Because the log mean is set to zero, the mean simple return stays at about half the variance: holding the index has an annual Sharpe of about +0.08 (NIFTY 50) and +0.12 (NIFTY BANK) on these paths.
+Paths are independent across instruments, methods and path numbers; the seed of a path depends on the root seed, the method, the instrument's name and the path number. Because it is the log mean that is set to zero, the mean simple return stays at about half the variance: holding the index has an annual Sharpe of about +0.08 (NIFTY 50) and +0.12 (NIFTY BANK) on these paths.
 
 ## 6. Backtester
 

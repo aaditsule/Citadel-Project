@@ -9,7 +9,7 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M4.1 (indicators), M5.1 (grid generator). Owner: Q18 and Q19, before M6.4 |
+| Next task | M4.1 (indicators), M5.1 (grid generator). |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
 | Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily data was frozen and verified on 2026-12-17. Enter the manifest hash in `PREREGISTRATION.md` §3 when it is finalised, and the stocks left out of E-H in §2 (D47). Answer Q9 before M6.8 |
 
@@ -81,7 +81,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M1.8 | Holdout guard and token | Done | 2026-12-17 | T-D10 passes on made-up data. `alpha holdout run` itself is M6.8 |
 | M1.9 | live smoke test, then full daily fetch, checks, freeze (owner) | Done | 2026-12-17 | Verified by the owner: 625 files, manifest `58c5b1c7b5ca2bc4116408111eb80f343211bda8872244d8553d770e510aed4e`. Failed checks explained in D43, D44 and D45 |
 | M1.10 | corporate-action spot-check (owner) | Done | 2026-12-17 | Recorded in `artifacts/data/corporate_actions.md` and `DECISIONS.md`; D11 confirmed (D46). Rule for unadjusted demergers added (D47), T-D13 passes |
-| M1.11 | Signal-free data builder, all three methods | Done | 2026-12-17 | T-Y1 to T-Y7 pass; datasets built with `alpha synth build`. Q18 may change `shuffle` |
+| M1.11 | Signal-free data builder, all three methods | Done | 2026-12-17 | T-Y1 to T-Y7 pass; datasets built with `alpha synth build`. `shuffle` changed by D49 and the datasets rebuilt |
 | M1.12 | Minute-bar fetch | Not started | | |
 
 ### M2 — Strategy spec (FR-S1)
@@ -233,8 +233,8 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Q15 | How to treat stocks whose demergers are not adjusted (CGPOWER, ADANIENT, GRASIM, MOTHERSON; perhaps SIEMENS and VEDL in the holdout period)? Suggested: list the break dates in the config and leave a stock out of any era whose in-sample or out-of-sample window contains one; no history from before a break as warm-up; frozen files unchanged. Needed before M6 | 2026-12-17 | Agreed 2026-12-17, as suggested (D47) |
 | Q16 | EICHERMOT's volume before its split of 2020-08-24 is about a tenth of what it should be. Suggested: keep as delivered and state it; only volume signals are affected, for the length of their lookback | 2026-12-17 | Agreed 2026-12-17, as suggested (D48) |
 | Q17 | 54 stock-days with odd opening prices, 47 before April 2013. Suggested: keep as delivered and state it as a limitation of the stock results; the indices have none | 2026-12-17 | Agreed 2026-12-17, as suggested (D48) |
-| Q18 | Draw the days of `shuffle` with replacement instead of permuting them (changes D18 and T-Y1)? Suggested: yes. A permutation ties the out-of-sample days to the in-sample ones; see the discovery of this date. Needed before M6.4 | 2026-12-17 | |
-| Q19 | Confirm how `gaussian` makes its open, high and low (`SDD.md` §5.6), which D18 leaves open, and that the log mean stays the one removed? Suggested: yes to both, stating the small positive drift. Needed before M6.4 | 2026-12-17 | |
+| Q18 | Draw the days of `shuffle` with replacement instead of permuting them (changes D18 and T-Y1)? Suggested: yes. A permutation ties the out-of-sample days to the in-sample ones; see the discovery of this date. Needed before M6.4 | 2026-12-17 | Agreed 2026-12-17, as suggested (D49) |
+| Q19 | Confirm how `gaussian` makes its open, high and low (`SDD.md` §5.6), which D18 leaves open, and that the log mean stays the one removed? Suggested: yes to both, stating the small positive drift. Needed before M6.4 | 2026-12-17 | Agreed 2026-12-17, as suggested (D49) |
 
 ## Discoveries and deviations
 
@@ -289,7 +289,7 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-17 | The continuous futures are not back-adjusted; the day after expiry jumps by about +0.33% against spot | D11, `BROKER_Zerodha.md` §7 | D46 |
 | 2026-12-17 | While confirming the SIEMENS and VEDL demergers by web search, the agent saw a few reported prices of these two stocks for 2025-04-07 and 2026-04-30 in the result summaries. No holdout file was read, nothing was chosen from them, and both stocks are left out of E-H | D47 | Logged |
 | 2026-12-17 | M4.3 and M6.2 must call `break_in_era` and `history_start`; nothing uses them yet | `SDD.md` §6.3 | To do in M4.3 and M6.2 |
-| 2026-12-17 | `shuffle` is not quite signal-free as D18 defines it. All paths of a source share the same days, so a path whose in-sample days did well has only worse days left out of sample. Measured on NIFTY 50 with 42 moving-average pairs plus holding, 3,000 paths, no costs: the best in-sample long/short strategy has a mean out-of-sample Sharpe of -0.06, -0.05 and -0.08 in E-A, E-B and E-C (standard error 0.013), against 0.00 to 0.02 when days are drawn with replacement and -0.02 to 0.00 for `sign_flip`. For long/flat strategies the mean is near zero but the winner's in-sample and out-of-sample Sharpe correlate at -0.13 to -0.19 | D18 | Built as decided; Q18 |
+| 2026-12-17 | `shuffle` is not quite signal-free as D18 defines it. All paths of a source share the same days, so a path whose in-sample days did well has only worse days left out of sample. Measured on NIFTY 50 with 42 moving-average pairs plus holding, 3,000 paths, no costs: the best in-sample long/short strategy has a mean out-of-sample Sharpe of -0.06, -0.05 and -0.08 in E-A, E-B and E-C (standard error 0.013), against 0.00 to 0.02 when days are drawn with replacement and -0.02 to 0.00 for `sign_flip`. For long/flat strategies the mean is near zero but the winner's in-sample and out-of-sample Sharpe correlate at -0.13 to -0.19 | D18 | Changed by D49 |
 | 2026-12-17 | The documents gave one file per instrument and dataset, but a dataset has several paths. Each path is now its own dataset, `synth:<synth_id>-p<path>`, which is also the cluster of D29 | `SDD.md` §4, `API.md` §1.2 | Documents corrected |
 
 ## Work log
@@ -298,6 +298,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-17 | M1.11 | Owner agreed to Q18 and Q19. D49: `shuffle` draws days with replacement; T-Y1 changed with it, and a test added that two halves of a path are uncorrelated. The builder's version is part of the dataset IDs, so all six datasets have new IDs; the old ones, never used, were deleted and rebuilt | M4.1 |
 | 2026-12-17 | M1.11 | `alphaillusion.synth`: `make_path`, `build_synth`, `path_dataset`; `alpha synth build`. Choices: the mean is taken out of the gap; the first bar is kept; seeds use the instrument's name, not its position; instruments with a D47 break are refused as sources. Six datasets of 20 paths built from development data and compared with their sources: volatility and kurtosis match, drift and autocorrelation are gone, only `sign_flip` keeps volatility clusters. The CLI stub test now uses `gen grid` as its example in place of `synth build` | Owner: Q18, Q19. Then M4.1 |
 | 2026-12-17 | M1.10 | Owner agreed to Q14 to Q17: D46, D47, D48. `data.price_breaks` and `data/breaks.py` added, tests first. The message asking Q15 said ADANIENT leaves two development eras; it is three. Frozen files and manifest unchanged | M1.11 |
 | 2026-12-17 | M1.10 | Corporate actions, dividends, opening prices, close definition and futures rolls examined on development data. Ex-dates come from web search results, some pages opened; the record marks which. No code changed | Owner: Q14 to Q17. Then M1.11 |
