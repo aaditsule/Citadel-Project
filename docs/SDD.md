@@ -197,7 +197,7 @@ Indicators are computed on all available history before the era's IS start, but 
 
 ### 6.4 Parameter sensitivity
 
-For each trial, perturbed variants of the spec (`STRATEGY_SPEC.md` §7) are backtested in-sample only. `param_sensitivity` = standard deviation of IS Sharpe across the variants. Variants are not trials and are not written to the trial log. This step is the costliest part of a run and can be disabled with `backtest.param_sensitivity: false` for exploratory runs.
+For each trial, perturbed variants of the spec (`STRATEGY_SPEC.md` §7) are backtested in-sample only. `param_sensitivity` = standard deviation of IS Sharpe across the variants (`ddof = 1`, annualised). A variant that never trades counts as Sharpe 0, one that is not applicable is left out, and the value is null if the strategy itself is not `ok` or fewer than two variants are left (D57). Variants are not trials and are not written to the trial log. This step is the costliest part of a run and can be disabled with `backtest.param_sensitivity: false` for exploratory runs.
 
 ### 6.5 Costs
 
@@ -331,4 +331,4 @@ This is a guard against mistakes, not against a determined user. The ledger and 
 
 Indicators are computed once per (instrument, indicator type, parameters) and cached within a run, since many strategies share them. Trials are parallelised across processes by instrument: the runner gives each process one instrument and all its specs, so that the cache is shared. `run_many` can also divide the specs of one instrument over processes, which is seldom worth it. Returns matrices are `float32`. PBO with S = 16 evaluates 12,870 combinations and is vectorised over strategies (timings in section 7).
 
-Measured for NFR-4 on 2026-12-17, on a 12-core laptop: 10,000 strategies of the grid in section 8 of `STRATEGY_SPEC.md`, on one instrument with 3,700 made-up daily bars and an era of 1,975 days. One process takes 8.4 s, or 0.8 ms per trial; the target is 10 minutes. Four processes take 6.8 s and twelve 8.2 s, because starting them and sending the results back costs what they save. Called one by one, without a shared cache, `run_backtest` takes 1.5 ms per trial.
+Measured for NFR-4 on 2026-12-17, on a 12-core laptop: 10,000 strategies of the grid in section 8 of `STRATEGY_SPEC.md`, on one instrument with 3,700 made-up daily bars and an era of 1,975 days. One process takes 8.4 s, or 0.8 ms per trial; the target is 10 minutes. Four processes take 6.8 s and twelve 8.2 s, because starting them and sending the results back costs what they save. Called one by one, without a shared cache, `run_backtest` takes 1.5 ms per trial. Parameter sensitivity takes about 11 ms per strategy of that grid, which has 7 variants on average: some 2 minutes for 10,000.

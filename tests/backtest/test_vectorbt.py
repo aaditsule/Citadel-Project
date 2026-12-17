@@ -1,8 +1,7 @@
 """The backtester against vectorbt on the grid families (M4.7: T-B7).
 
 vectorbt is a test dependency only (D7). See `helpers.vbt_reference` for how the same
-timeline is put to it. The rules chosen there for each family are those of this test;
-the grid generator (M5.1) decides what the families of the paper are.
+timeline is put to it. The rules written there for each family are those of D56.
 """
 
 from __future__ import annotations

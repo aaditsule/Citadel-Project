@@ -9,7 +9,7 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M4.8 (parameter sensitivity). Also open: M5.1 (grid generator), once Q26 is answered |
+| Next task | M5.1 (grid generator) |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
 | Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily data was frozen and verified on 2026-12-17. Enter the manifest hash in `PREREGISTRATION.md` §3 when it is finalised, and the stocks left out of E-H in §2 (D47). Answer Q9 before M6.8 |
 
@@ -116,7 +116,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M4.5 | Return calculation with next-open fills | Done | 2026-12-17 | T-B1, T-B2, T-B14 and T-B15 pass; so do the parts of T-B9 and T-B12 left open by M4.3 and M4.4 |
 | M4.6 | `run_many` with indicator cache and multiprocessing | Done | 2026-12-17 | T-B10 passes. 10,000 grid trials on one instrument in 8.4 s in one process (NFR-4 target: 10 minutes) |
 | M4.7 | vectorbt cross-check harness | Done | 2026-12-17 | T-B7 passes, on the whole grid too. M5.1 should point the test at the generator's own specs |
-| M4.8 | Parameter-sensitivity computation | Not started | | |
+| M4.8 | Parameter-sensitivity computation | Done | 2026-12-17 | Unit tests pass, on specs whose variants are written out. D57 to be confirmed |
 
 ### M5 — Generators (FR-S2…S5)
 
@@ -241,7 +241,8 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Q23 | Allow a long/short strategy to flip at one open, when the exit of one side and the entry of the other are true on the same bar? Suggested: yes; it changes `SDD.md` §6.2. See the discovery of this date. Needed for M4.5, whose golden cases depend on it | 2026-12-17 | Agreed 2026-12-17 (D54) |
 | Q24 | Confirm D53, the remaining position rules? Suggested: yes. Better before M4.5 | 2026-12-17 | Confirmed 2026-12-17 |
 | Q25 | Confirm D55: the roll cost spread over the days held, today's rates for all years, and the futures premium left out and stated? Suggested: yes. Better before M4.5 | 2026-12-17 | Confirmed 2026-12-17 |
-| Q26 | What exactly are the trading rules of the eight grid families? Suggested: long only; crosses for `sma_cross`, `ema_cross` and `macd_cross`; close above / below its SMA; RSI below entry / above exit; close below the lower band / above the middle band; close above the highest high / below the lowest low; ROC above / below the same threshold. Needed before M5.1 | 2026-12-17 | Open |
+| Q26 | What exactly are the trading rules of the eight grid families? Suggested: long only; crosses for `sma_cross`, `ema_cross` and `macd_cross`; close above / below its SMA; RSI below entry / above exit; close below the lower band / above the middle band; close above the highest high / below the lowest low; ROC above / below the same threshold. Needed before M5.1 | 2026-12-17 | Agreed 2026-12-17, as suggested (D56) |
+| Q27 | Confirm D57, the details of `param_sensitivity`, above all that a variant without trades counts as Sharpe 0? Suggested: yes. Needed before M6.4 | 2026-12-17 | Open |
 
 ## Discoveries and deviations
 
@@ -303,7 +304,8 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-17 | `backtest.annualisation`, `backtest.risk_free_rate`, `backtest.index_series`, `backtest.stock_direction` and `backtest.index_direction` are in the config, but the backtester uses the decided values directly (252, 0, D11, D14). A changed value would be ignored without a word | `CONFIG.md` §4 | M6.2 must pass them on or refuse other values |
 | 2026-12-17 | The size of `excess_sharpe` means little for a strategy that is almost always in the market: what is left after its average position has next to no variation. Holding NIFTY 50 in E-B with `realistic` costs gives -11.4, from a mean of -0.23% a year (the roll cost) and a volatility of 0.02%. Its sign, which the failure label uses, is sound: such a strategy has no timing and pays costs | D24, `SDD.md` §6.7 | Summaries of excess Sharpe use medians, never means; to be watched in M6.5, M7 and the figures |
 | 2026-12-17 | Dividing one instrument's trials over processes saves next to nothing: 10,000 trials take 8.4 s in one process, 6.8 s in four, 8.2 s in twelve | `SDD.md` §14 | M6.2 gives each process one instrument (`backtest.workers`) and calls `run_many` with one worker |
-| 2026-12-17 | The documents give the parameters of each grid family but not its entry and exit rules, its inputs or its direction | `STRATEGY_SPEC.md` §8 | Q26. T-B7 uses the suggested rules |
+| 2026-12-17 | The documents give the parameters of each grid family but not its entry and exit rules, its inputs or its direction | `STRATEGY_SPEC.md` §8 | Settled by D56; T-B7 uses these rules |
+| 2026-12-17 | Where a family needs the same value in two indicators (`bb_revert`, `macd_cross`), §7 moves one copy at a time, so a variant can mix, say, the MACD line of one setting with the signal line of another. `n_params` counts both copies too | `STRATEGY_SPEC.md` §6, §7 | Kept as specified: an LLM spec is treated the same way. To be remembered when the two pools' sensitivity or `n_params` are compared |
 
 ## Work log
 
@@ -311,6 +313,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-17 | M4.8 | `backtest/sensitivity.py`: `param_sensitivities`, many specs at once with shared indicators, on bars cut off at the end of the in-sample window. Tests write the variants out by hand. About 11 ms per grid strategy. D56 recorded (grid rules), D57 proposed | Owner: Q27. Then M5.1 |
 | 2026-12-17 | M4.7 | `tests/helpers/vbt_reference.py` and `tests/backtest/test_vectorbt.py`. All 13,962 grid strategies agree with vectorbt on made-up bars in both windows: positions, trades, total return with and without a flat fee. Take-profit and long/short are checked on samples. Ten bugs planted in the backtester: nine caught; the tenth, an entry and an exit on the same bar, cannot occur in these families and is covered by `test_positions.py`. New development dependency `vectorbt` 1.2.2 (D7), which brings Numba, plotly and others; nothing in `src/` uses it. It takes some seconds to load and to compile, about a minute the first time on a machine | M4.8. Owner: Q26, before M5.1 |
 | 2026-12-17 | M4.6 | `run_many`, and `backtest/market.py`: `Market`, which holds one instrument's prices, indicators, windows and benchmark returns, each computed once. `run_backtest` uses it too, so there is one code path. The cache key is the canonical definition of an indicator (`indicator_key`, D36). `sma` no longer computes a deviation it does not need. Checked once against the previous commit on 1,000 grid strategies: all results identical to the last bit. Implementation choices: processes are started with `spawn` on every system; the cache has no limit and lives for one batch. No Numba, no new dependency | M4.7 |
 | 2026-12-17 | M4.5 | `backtest/engine.py`: `run_backtest`, `strategy_returns`, `benchmark_returns`, `segment_stats`. Two golden cases written by hand on 30 invented bars, with formulas, committed as CSV; their Sharpe figures were computed outside the package. Details chosen and written into `SDD.md` §6.1: flip days compound their two legs; costs are subtracted; a first bar has a benchmark return of 0; returns that are not finite give `error`. D55 confirmed | M4.6 |

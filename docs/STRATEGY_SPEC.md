@@ -230,15 +230,17 @@ In detail:
 
 The grid generator emits specs from these families. Parameter ranges live in `configs/grid.yaml`.
 
-| Family | Free parameters |
-| --- | --- |
-| SMA / EMA crossover | fast, slow |
-| Price vs moving average | period |
-| RSI mean reversion | period, entry level, exit level |
-| Bollinger reversion | period, k |
-| Donchian breakout | entry lookback, exit lookback |
-| Momentum (ROC) | period, threshold |
-| MACD signal cross | fast, slow, signal |
+| Family | Free parameters | `entry` | `exit` |
+| --- | --- | --- | --- |
+| `sma_cross`, `ema_cross` | fast, slow | fast average `cross_above` slow | fast `cross_below` slow |
+| `price_vs_ma` | period | close `gt` its SMA | close `lt` its SMA |
+| `rsi_revert` | period, entry level, exit level | RSI `lt` entry level | RSI `gt` exit level |
+| `bb_revert` | period, k | close `lt` lower band | close `gt` middle band |
+| `donchian` | entry lookback, exit lookback | close `gt` `highest` of `high` over the entry lookback | close `lt` `lowest` of `low` over the exit lookback |
+| `roc_mom` | period, threshold | ROC `gt` threshold | ROC `lt` the same threshold |
+| `macd_cross` | fast, slow, signal | `line` `cross_above` `signal` | `line` `cross_below` `signal` |
+
+All are `long_only`, and every `input` not named above is `close` (D56).
 
 Every base combination is crossed with a risk overlay (D23): `stop_loss_pct` in {none, 5, 10} and `max_holding_days` in {none, 20}. A non-null overlay member counts toward `n_params` like any other risk member.
 

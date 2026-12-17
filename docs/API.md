@@ -215,6 +215,12 @@ def run_many(specs: Sequence[StrategySpec], bars: pd.DataFrame, era: Era,
     # workers > 1 (0: one per core) divides the specs over new processes; the calling
     # script then needs an `if __name__ == "__main__"` guard.
 
+def param_sensitivities(specs: Sequence[StrategySpec], bars: pd.DataFrame, era: Era,
+                        costs: CostModel, kind: Literal["index", "stock", "future"],
+                        pct: float) -> list[float | None]
+    # Spread of the in-sample Sharpe across each spec's perturbations (SDD 6.4, D57).
+    # Never looks at bars after the in-sample window.
+
 class Market:                                        # one instrument's bars, shared values cached
     def __init__(self, bars: pd.DataFrame)
     # prices, indicator(ind), window(days), benchmark(window); read-only arrays.

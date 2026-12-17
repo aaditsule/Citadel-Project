@@ -60,6 +60,8 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D52 | Eras without warm-up history | Decided 2026-12-17 | The strategy stays flat until every operand has a value; those days count |
 | D53 | Position rules left open | Proposed 2026-12-17; confirmed 2026-12-17 | Two entries at once cancel; status is decided in sample; details below |
 | D54 | Flips | Decided 2026-12-17 | A position may be reversed at one open |
+| D56 | Trading rules of the grid families | Decided 2026-12-17 | Textbook rules, long only; table in `STRATEGY_SPEC.md` §8 |
+| D57 | Details of `param_sensitivity` | Proposed 2026-12-17 | `ddof = 1`; a variant without trades counts as Sharpe 0; inapplicable variants left out |
 | D55 | Roll cost and what the costs leave out | Proposed 2026-12-17; confirmed 2026-12-17 | Monthly roll cost spread over 21 trading days; today's rates for all years; futures premium not charged, stated |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
@@ -409,6 +411,29 @@ Confirmed by the owner on 2026-12-17.
 1. **Roll cost.** 2 bps a month become 2/21 bps on every trading day with a position, long or short. **Why:** the spot series has no roll dates, and a share per day treats short and long holding periods alike. It does not change with the slippage multiplier of `low` and `high`. **Alternative:** the full amount on each expiry day.
 2. **Today's rates for all years.** The charges checked on 2026-12-09 are applied from 2010 on. Taxes and fees were different in the past. To be stated in the paper.
 3. **Futures premium.** Index strategies earn the spot return (D11). A real long futures position earns less by the premium at which the next contract is bought; the roll jumps measured above put it at about 3.8% a year, a short position earns that much more, and the 2 bps a month do not cover it. This goes with the zero risk-free rate (D22): neither financing nor interest is counted. It favours strategies that are mostly long in raw Sharpe; the excess Sharpe behind the primary label (D24) compares with a benchmark that has the same error. To be stated in the paper.
+
+## Decided 2026-12-17 — grid rules
+
+### D56 — Trading rules of the grid families
+Confirmed by the owner on 2026-12-17, before any grid result existed. The documents gave each family's parameters but not its rules. **Decision:** the table in `STRATEGY_SPEC.md` §8: the textbook form of each family, `long_only`, with no constant that is not a parameter.
+
+1. **Long only.** Stocks ignore short conditions anyway (D14), so the grid behaves alike on stocks and indices. **Cost:** on an index an LLM strategy may go short and a grid strategy may not. To be stated in the paper.
+2. **Crosses only in the three cross families.** After a risk exit they wait for a new cross; the others may enter again a bar later if their condition still holds.
+3. **`roc_mom` leaves at its entry threshold.** **Alternative:** at zero, which holds longer and adds a constant.
+4. **`bb_revert` leaves at the middle band.** **Alternative:** the upper band.
+
+## Proposed 2026-12-17 — parameter sensitivity
+
+### D57 — Details of `param_sensitivity`
+`SDD.md` §6.4 defines it as the standard deviation of the in-sample Sharpe ratio across the perturbed variants and leaves some cases open. **Proposal:**
+
+1. The sample standard deviation (`ddof = 1`), as for volatility (D37). The strategy itself is not one of the variants.
+2. **A variant that never trades counts as Sharpe 0.** **Why:** it would have earned nothing, as in D42; and a strategy that stops trading when a value moves by a tenth is sensitive to it. **Alternative:** leave it out, which hides that.
+3. A variant that is not applicable, because its lookback has become longer than the history, is left out.
+4. There is no value if the strategy itself is not `ok`, or if fewer than two variants are left.
+5. Each cost profile has its own value, computed with its costs.
+
+**Checked:** the spread among variants does not see a strategy whose variants are all equally worse than itself. On 961 grid strategies and made-up bars this hardly matters: the root mean square distance to the strategy's own Sharpe ranks them almost alike (rank correlation 0.96) and is more than twice as large for 0.8% of them.
 
 ## Decisions to make later
 
