@@ -70,12 +70,34 @@ def test_exit_wins_over_entry() -> None:
     assert held("xxxxxx", "..x...") == [0, 1, 1, 0, 1, 1]  # long: out, and back a bar later
 
 
-def test_a_flip_takes_two_bars() -> None:
+def test_a_flip_happens_at_one_open() -> None:  # D54
     longs = {"entry": "x.....", "exit": "..x..."}
-    # Short entry still true a bar after the exit: one flat bar in between.
-    assert held(**longs, short_entry="..xx..", short_exit="......") == [0, 1, 1, 0, -1, -1]
-    # True on the bar of the exit only: no short position.
-    assert held(**longs, short_entry="..x...", short_exit="......") == [0, 1, 1, 0, 0, 0]
+    assert held(**longs, short_entry="..x...", short_exit="......") == [0, 1, 1, -1, -1, -1]
+    assert held(**longs, short_entry="...x..", short_exit="......") == [0, 1, 1, 0, -1, -1]
+    # A short entry alone does not end a long position, and its own exit blocks it.
+    assert held("x.....", "......", short_entry="..x...", short_exit="......") == [0] + [1] * 5
+    assert held(**longs, short_entry="..x...", short_exit="..x...") == [0, 1, 1, 0, 0, 0]
+    # The other way round.
+    shorts = {"short_entry": "x.....", "short_exit": "..x..."}
+    assert held("..x...", "......", **shorts) == [0, -1, -1, 1, 1, 1]
+
+
+def test_a_flip_after_a_risk_exit() -> None:
+    path = [100.0, 100, 94, 94, 100, 100]
+    sides = {"entry": "x.....", "exit": "......", "short_exit": "......"}
+    # Out at 94; the short is filled at 94, so 100 is 6.4% against it.
+    flipped = held(**sides, short_entry="..x...", close=path, stop_loss_pct=5)
+    assert flipped == [0, 1, 1, -1, -1, 0]
+    # Both sides want to enter on the bar of the exit: neither does.
+    both = held("x.x...", "......", short_entry="..x...", short_exit="......", close=path,
+                stop_loss_pct=5)  # fmt: skip
+    assert both == [0, 1, 1, 0, 0, 0]
+
+
+def test_the_count_of_days_starts_again_after_a_flip() -> None:
+    assert held(
+        "x......", "..x....", short_entry="..x....", short_exit=".......", max_holding_days=3
+    ) == [0, 1, 1, -1, -1, -1, 0]
 
 
 def test_short_side_mirrors_the_long_side() -> None:
@@ -161,7 +183,11 @@ def ref_hold(s: Signals, o: list[float], c: list[float], risk: Risk) -> list[int
         last = ends[0] if ends else n - 1
         for i in range(t + 1, last + 1):
             out[i] = side
-        t = last + 1
+        # The bar of the exit may open the other side, never the same one again.
+        long_again = on(s.entry, last) and not on(s.exit, last)
+        short_again = on(s.short_entry, last) and not on(s.short_exit, last)
+        flips = short_again and not long_again if side == 1 else long_again and not short_again
+        t = last if flips else last + 1
     return out
 
 
@@ -278,9 +304,21 @@ def test_trades_are_entries() -> None:
     for window, trades in zip(
         both_windows(result), (result.is_trades, result.oos_trades), strict=True
     ):
-        runs = sum(1 for i in range(1, len(window)) if window[i] != 0 and window[i - 1] == 0)
+        runs = sum(1 for i in range(1, len(window)) if window[i] not in (0, window[i - 1]))
         assert trades == runs
         assert trades > 10
+
+
+def test_a_crossover_strategy_trades_both_sides() -> None:  # D54
+    def cross(op: str) -> dict[str, Any]:
+        return {"op": op, "left": {"price": "close"}, "right": {"ref": "m"}}
+
+    up, down = cross("cross_above"), cross("cross_below")
+    raw = long_short(20).model_dump()
+    raw |= {"entry": up, "exit": down, "short_entry": down, "short_exit": up}
+    is_, _ = both_windows(era_positions(parsed(raw), BARS, ERA, "index"))
+    first = int(np.flatnonzero(is_)[0])
+    assert {-1, 1} == set(np.unique(is_[first:]))  # never flat again
 
 
 def test_no_trades() -> None:  # T-B12, the part about the status

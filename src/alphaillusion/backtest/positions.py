@@ -1,4 +1,4 @@
-"""Signals to positions (docs/SDD.md sections 6.1 to 6.3; D14, D52, D53).
+"""Signals to positions (docs/SDD.md sections 6.1 to 6.3; D14, D52 to D54).
 
 The position of a day is the one held after that day's open and through its close: -1,
 0 or +1 times full notional. A signal at the close of *t* changes the position of *t+1*.
@@ -30,8 +30,9 @@ def hold(signals: Signals, open_: Floats, close: Floats, risk: Risk | None) -> P
 
     Flat: a long entry opens a long position unless the long exit is true on the same
     bar, and likewise for shorts; if both sides want to enter, neither does. In a
-    position: its own exit or any risk exit closes it, and the next entry is looked for
-    from the first flat bar on, so a flip takes two bars. Risk exits compare the close
+    position: its own exit or any risk exit closes it. If the other side wants to enter
+    on that same bar, it does, at the same open (D54); the same side cannot come back
+    before the next bar. Risk exits compare the close
     with the open at which the position was filled; ``max_holding_days`` is the number of
     days held. A position open on the last bar simply ends with the window.
     """
@@ -53,9 +54,19 @@ def hold(signals: Signals, open_: Floats, close: Floats, risk: Risk | None) -> P
     entered = 0
     floor, ceiling = -np.inf, np.inf
     for t in range(n - 1):  # a signal on the last bar has no bar to be filled on
-        if side == 0:
-            if wants_long[t] != wants_short[t]:
-                side = 1 if wants_long[t] else -1
+        if side and (
+            (exit_long[t] if side == 1 else exit_short[t])
+            or prices[t] <= floor
+            or prices[t] >= ceiling
+            or (longest is not None and t - entered + 1 >= longest)
+        ):
+            closed, side = side, 0
+        else:
+            closed = 0
+        if side == 0 and wants_long[t] != wants_short[t]:
+            wanted = 1 if wants_long[t] else -1
+            if wanted != closed:
+                side = wanted
                 entered = t + 1
                 fill = opens[entered]
                 # In this order 10% on 100 is exactly 110, not a rounding error above it.
@@ -66,13 +77,6 @@ def hold(signals: Signals, open_: Floats, close: Floats, risk: Risk | None) -> P
                 else:
                     floor = -np.inf if gain is None else favour
                     ceiling = np.inf if stop is None else against
-        elif (
-            (exit_long[t] if side == 1 else exit_short[t])
-            or prices[t] <= floor
-            or prices[t] >= ceiling
-            or (longest is not None and t - entered + 1 >= longest)
-        ):
-            side = 0
         out[t + 1] = side
     return np.array(out, dtype=np.int8)
 
@@ -102,8 +106,8 @@ def _window(bars: pd.DataFrame, days: tuple[date, date]) -> slice:
 
 
 def _trades(positions: Positions) -> int:
-    """Number of entries; every window starts flat and a flip passes through flat."""
-    return int(np.count_nonzero((positions[1:] != 0) & (positions[:-1] == 0)))
+    """Number of entries; every window starts flat, and a flip is an entry."""
+    return int(np.count_nonzero((positions[1:] != 0) & (positions[1:] != positions[:-1])))
 
 
 def era_positions(

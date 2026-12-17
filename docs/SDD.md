@@ -179,7 +179,7 @@ Positions are −1, 0 or +1 times full notional. No leverage, no pyramiding, no 
 
 ### 6.2 State machine
 
-Flat → Long on `entry`. Long → Flat on `exit` or any risk exit. For `long_short`: Flat → Short on `short_entry`; Short → Flat on `short_exit` or a risk exit. If entry and exit are both true on the same bar, exit wins. A direct Long → Short flip needs two bars. If both entries are true on the same bar, neither is taken (D53). Stock instruments ignore short conditions (D14), which is recorded in the trial as `direction_applied`.
+Flat → Long on `entry`. Long → Flat on `exit` or any risk exit. For `long_short`: Flat → Short on `short_entry`; Short → Flat on `short_exit` or a risk exit. If entry and exit are both true on the same bar, exit wins. If the other side wants to enter on the bar that closes a position, it is opened at the same open (D54). If both entries are true on the same bar, neither is taken (D53). Stock instruments ignore short conditions (D14), which is recorded in the trial as `direction_applied`.
 
 The state machine is the only non-vectorised part; implement it as a compiled loop (Numba) or a NumPy-coded pass over precomputed boolean arrays.
 

@@ -58,7 +58,8 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D50 | Indicator definitions | Proposed 2026-12-17; confirmed 2026-12-17 | Usual charting conventions; `stddev` in percent |
 | D51 | Crosses and missing values in conditions | Proposed 2026-12-17; confirmed 2026-12-17 | Touching counts as the near side of a cross; a comparison without a value is unknown, not false |
 | D52 | Eras without warm-up history | Decided 2026-12-17 | The strategy stays flat until every operand has a value; those days count |
-| D53 | Position rules left open | Proposed 2026-12-17 | Two entries at once cancel; status is decided in sample; details below |
+| D53 | Position rules left open | Proposed 2026-12-17; confirmed 2026-12-17 | Two entries at once cancel; status is decided in sample; details below |
+| D54 | Flips | Decided 2026-12-17 | A position may be reversed at one open |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -391,6 +392,11 @@ Where the bars before an era are too few for a strategy's warm-up, it stays flat
 3. **Risk exits** are checked from the close of the entry day on. Reaching the level exactly counts. `max_holding_days` is the number of days held.
 4. **Trades** are entries.
 5. **Status.** `no_trades` means no trade in sample, whatever happens out of sample. **Why:** selection happens in sample, and the status must not change when the holdout run adds out-of-sample results.
+
+D53 was confirmed by the owner on 2026-12-17.
+
+### D54 — Flips happen at one open
+Decided by the owner on 2026-12-17, before any experiment was run; replaces the rule of `SDD.md` §6.2 that a flip takes two bars. When a position closes, by its exit condition or by a risk exit, and the other side wants to enter on that same bar, the new position is opened at the same open. The side that was closed cannot be re-entered on that bar. A flip is an entry, so it counts as a trade, and it trades twice the notional. **Why:** for a strategy that enters on crosses, the cross that ends the long position is also the short entry, and a bar later it is over. Under the old rule such a strategy held one side only, decided by the first cross of the window (on NIFTY 50, 20/100-day averages: no short day in E-C, no long day in E-B).
 
 ## Decisions to make later
 
