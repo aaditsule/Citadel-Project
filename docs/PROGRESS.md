@@ -9,7 +9,7 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M4.1 (indicators), M5.1 (grid generator). |
+| Next task | M4.2 (conditions). Also open: M5.1 (grid generator). Owner: Q20, before the prompts are final |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
 | Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily data was frozen and verified on 2026-12-17. Enter the manifest hash in `PREREGISTRATION.md` §3 when it is finalised, and the stocks left out of E-H in §2 (D47). Answer Q9 before M6.8 |
 
@@ -109,7 +109,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 
 | Task | Summary | Status | Date | Notes |
 | --- | --- | --- | --- | --- |
-| M4.1 | Indicators with reference tests | Not started | | |
+| M4.1 | Indicators with reference tests | Done | 2026-12-17 | T-B5 and T-B6 pass, and the truncation test for every indicator. D50 proposed |
 | M4.2 | Condition evaluation to boolean arrays, including lags and crosses | Not started | | |
 | M4.3 | Position state machine, risk exits, era handling, warm-up | Not started | | |
 | M4.4 | Cost model from component rates | Not started | | |
@@ -235,6 +235,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Q17 | 54 stock-days with odd opening prices, 47 before April 2013. Suggested: keep as delivered and state it as a limitation of the stock results; the indices have none | 2026-12-17 | Agreed 2026-12-17, as suggested (D48) |
 | Q18 | Draw the days of `shuffle` with replacement instead of permuting them (changes D18 and T-Y1)? Suggested: yes. A permutation ties the out-of-sample days to the in-sample ones; see the discovery of this date. Needed before M6.4 | 2026-12-17 | Agreed 2026-12-17, as suggested (D49) |
 | Q19 | Confirm how `gaussian` makes its open, high and low (`SDD.md` §5.6), which D18 leaves open, and that the log mean stays the one removed? Suggested: yes to both, stating the small positive drift. Needed before M6.4 | 2026-12-17 | Agreed 2026-12-17, as suggested (D49) |
+| Q20 | Confirm D50, the exact indicator definitions, with `stddev` in percent? Suggested: yes. Needed before the first LLM pool, better before M4.5 | 2026-12-17 | |
 
 ## Discoveries and deviations
 
@@ -298,6 +299,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-17 | M4.1 | `backtest/indicators.py`: `compute_indicator`, `warmup_bars`. Reference versions as plain loops in the tests; cases by hand; cutting off or shocking the future leaves the past bit for bit equal. One-off comparison with TA-Lib in a throwaway environment, no dependency added. The schema text for `stddev` states its unit (D50) | Owner: Q20. Then M4.2 |
 | 2026-12-17 | M1.11 | Owner agreed to Q18 and Q19. D49: `shuffle` draws days with replacement; T-Y1 changed with it, and a test added that two halves of a path are uncorrelated. The builder's version is part of the dataset IDs, so all six datasets have new IDs; the old ones, never used, were deleted and rebuilt | M4.1 |
 | 2026-12-17 | M1.11 | `alphaillusion.synth`: `make_path`, `build_synth`, `path_dataset`; `alpha synth build`. Choices: the mean is taken out of the gap; the first bar is kept; seeds use the instrument's name, not its position; instruments with a D47 break are refused as sources. Six datasets of 20 paths built from development data and compared with their sources: volatility and kurtosis match, drift and autocorrelation are gone, only `sign_flip` keeps volatility clusters. The CLI stub test now uses `gen grid` as its example in place of `synth build` | Owner: Q18, Q19. Then M4.1 |
 | 2026-12-17 | M1.10 | Owner agreed to Q14 to Q17: D46, D47, D48. `data.price_breaks` and `data/breaks.py` added, tests first. The message asking Q15 said ADANIENT leaves two development eras; it is three. Frozen files and manifest unchanged | M1.11 |

@@ -209,6 +209,9 @@ def run_many(specs: Sequence[StrategySpec], bars: pd.DataFrame, era: Era,
     # Shares the indicator cache across specs. Must equal run_backtest applied one by one.
 
 def compute_indicator(bars: pd.DataFrame, ind: IndicatorSpec) -> np.ndarray
+    # As long as bars; NaN where there is no value (STRATEGY_SPEC.md section 3).
+def warmup_bars(ind: IndicatorSpec) -> int           # bars without a value at the start
+
 class CostModel:
     def cost(self, side: Literal["buy", "sell"], notional: float) -> float
 ```

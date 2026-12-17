@@ -106,8 +106,8 @@ class _Indicator(_Node):
 
 class WindowIndicator(_Indicator):
     """`sma`, `ema`: moving average of `input`. `stddev`: rolling standard deviation of
-    returns. `highest`, `lowest`: rolling maximum / minimum of `input` over the previous
-    `period` bars, excluding the current bar."""
+    daily returns in percent, not annualised. `highest`, `lowest`: rolling maximum /
+    minimum of `input` over the previous `period` bars, excluding the current bar."""
 
     type: Literal["sma", "ema", "stddev", "highest", "lowest"]
     params: PeriodParams2To400

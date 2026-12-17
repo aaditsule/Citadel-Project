@@ -63,7 +63,7 @@ The exported file is JSON Schema draft 2020-12, written by `alpha spec export-sc
 | `sma`, `ema` | `period` 2–400 | Moving average of `input` |
 | `rsi` | `period` 2–100 | 0–100 |
 | `roc` | `period` 1–400 | Percent change over `period` |
-| `stddev` | `period` 2–400 | Rolling standard deviation of returns |
+| `stddev` | `period` 2–400 | Rolling standard deviation of daily returns in percent, not annualised |
 | `zscore` | `period` 5–400 | (input − mean) / std |
 | `atr` | `period` 2–100 | Average true range |
 | `highest`, `lowest` | `period` 2–400 | Rolling max / min of `input` over the **previous** `period` bars, excluding the current bar |
@@ -73,6 +73,23 @@ The exported file is JSON Schema draft 2020-12, written by `alpha spec export-sc
 `output` is a member of the indicator object, beside `params`: `{ "id": "m", "type": "macd", "params": { "fast": 12, "slow": 26, "signal": 9 }, "output": "hist" }`. It is required for `macd` and `bbands` and is an unknown field on every other type. An indicator `id` is any non-empty string.
 
 `input` is one of `open`, `high`, `low`, `close`, `volume`; default `close`. `atr` ignores `input`. `volume` is invalid for index instruments, which have no volume; such specs are valid but are marked `not_applicable` for indices at backtest time.
+
+Exact definitions (D50), implemented in `alphaillusion/backtest/indicators.py`. *x* is the input, *n* the period:
+
+| `type` | Definition | Bars without a value at the start |
+| --- | --- | --- |
+| `sma` | Mean of the last *n* values | *n* − 1 |
+| `ema` | Starts at the mean of the first *n* values, then moves by 2/(*n*+1) of the distance to *x* | *n* − 1 |
+| `rsi` | 100·U/(U+D), where U and D are Wilder averages of the upward and downward changes: the mean of the first *n* changes, then moving by 1/*n* of the distance. 50 if nothing has moved | *n* |
+| `roc` | 100·(*x*/*x* of *n* bars before − 1) | *n* |
+| `stddev` | Sample standard deviation (`ddof = 1`) of the last *n* values of `roc` with period 1 | *n* |
+| `zscore` | (*x* − mean)/standard deviation of the last *n* values, population (`ddof = 0`) | *n* − 1 |
+| `atr` | Wilder average of the true range, which starts at the second bar | *n* |
+| `highest`, `lowest` | Over the *n* bars before the current one | *n* |
+| `macd` | `line` = EMA(fast) − EMA(slow); `signal` = EMA of the line; `hist` = line − signal | slow − 1 for `line`, slow + signal − 2 for the others |
+| `bbands` | Mean ± *k* population standard deviations (`ddof = 0`) | *n* − 1 |
+
+A division by zero (a `zscore` of a window that did not move, a `roc` from zero volume) gives no value.
 
 ### Conditions
 

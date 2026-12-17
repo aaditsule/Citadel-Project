@@ -25,7 +25,7 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D15 | Generation decoupled from data | Confirmed 2026-12-15 | LLM never sees prices; one pool is backtested on real and signal-free data |
 | D16 | No repair of invalid LLM output | Confirmed 2026-12-15 | Invalid specs are logged and counted, never retried with feedback |
 | D17 | Detector population and model | Confirmed 2026-12-15 | Top 5% by IS Sharpe per group; L2 logistic regression |
-| D18 | Signal-free construction | Confirmed 2026-12-15 | Demeaned day-shuffle of real bars primary; Gaussian as second |
+| D18 | Signal-free construction | Confirmed 2026-12-15 | Demeaned day-shuffle of real bars primary; Gaussian as second; amended by D49 |
 | D19 | Tech stack | Confirmed 2026-12-15 | Python + FastAPI + Parquet/DuckDB; React + TypeScript + Vite |
 | D20 | Dashboard write access | Confirmed 2026-12-15 | Dashboard may start development runs; LLM generation and holdout are CLI-only |
 | D21 | Minimum trade count for winners | Confirmed 2026-12-15 | ≥ 10 IS trades to be eligible as "best of N" |
@@ -51,6 +51,11 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D43 | Anomalies in the fetched data | Decided 2026-12-17 | MAZDOCK's rows before its listing are left out; eleven zero-volume stock-days are kept as delivered |
 | D44 | Several daily bars for one day | Decided 2026-12-17 | The latest one is kept |
 | D45 | Exception to D44 | Decided 2026-12-17 | NIFTY BANK on 2015-08-10: the earlier bar is kept |
+| D46 | Outcome of the roll measurement (D11) | Decided 2026-12-17 | D11 stands: spot index first, continuous futures as robustness |
+| D47 | Demergers that are not adjusted | Decided 2026-12-17 | Break dates in `data.price_breaks`; the stock is left out of eras that contain one |
+| D48 | EICHERMOT's volume and odd opening prices | Decided 2026-12-17 | Kept as delivered; limitations stated |
+| D49 | Signal-free details (amends D18) | Decided 2026-12-17 | `shuffle` draws days with replacement; Gaussian bars by a random walk within the day; the log mean is removed |
+| D50 | Indicator definitions | Proposed 2026-12-17 | Usual charting conventions; `stddev` in percent |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -354,6 +359,13 @@ Decided by the owner before any strategy was run on these data.
 1. **`shuffle` draws days with replacement.** D18 permuted them. **Why:** every permuted path holds the same days, so one whose in-sample days did well has only worse days left out of sample. In a test on NIFTY 50 (42 moving-average pairs plus holding, 3,000 paths, no costs) this gave the best in-sample long/short strategy a mean out-of-sample Sharpe of -0.05 to -0.08 (standard error 0.013); with replacement it was 0.00 to 0.02. H1 says this number stays near zero, so the data must not push it down. **Cost:** a path no longer has exactly the source's returns; about 63% of the days appear, some several times.
 2. **`gaussian` bars** follow a random walk within the day, as described in `SDD.md` §5.6.
 3. **The log mean is the one removed**, in all methods, as D18 says. The mean simple return stays at about half the variance, so holding the index keeps an annual Sharpe of about +0.08 (NIFTY 50) and +0.12 (NIFTY BANK). To be stated in the paper.
+
+## Proposed 2026-12-17 — indicator definitions
+
+### D50 — Exact definitions of the indicators
+`STRATEGY_SPEC.md` named the indicators but left open how averages start, which standard deviation is used and in what unit `stddev` is. **Proposal:** the table in `STRATEGY_SPEC.md` §3. It follows the usual charting conventions (Wilder's smoothing for `rsi` and `atr`, the population standard deviation for Bollinger bands). `zscore` uses the same deviation as `bbands`, so a z-score of 2 is the upper band at k = 2. `stddev` uses `ddof = 1`, as the project does for volatility (D37).
+**Checked:** on 600 random bars, `sma`, `ema`, `rsi`, `roc`, `atr` and `bbands` agree with TA-Lib to 1e-10 from the first value on. `macd` differs at the start, because TA-Lib starts the fast average later, and agrees to 1e-11 after 300 bars.
+**The one real choice is the unit of `stddev`:** percent, like `roc` and the risk members. The LLM compares it with constants and was not told the unit; a threshold of 1.5 against a fraction would never be reached. The schema's description now says "in percent, not annualised". **Alternative:** fractions (0.015).
 
 ## Decisions to make later
 
