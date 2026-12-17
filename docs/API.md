@@ -78,7 +78,7 @@ def load_session(artifacts_dir: Path) -> KiteSession
 def load_bars(symbol: str, interval: Interval = "day",
               start: date | None = None, end: date | None = None,
               dataset: str = "real") -> pd.DataFrame
-    # Never returns rows on or after splits.holdout_start. dataset may be "synth:<synth_id>"
+    # Never returns rows on or after splits.holdout_start. dataset may be "synth:<synth_id>-p<path>"
     # (daily only). start and end are both inclusive. FileNotFoundError if not stored.
 
 @dataclass(frozen=True)
@@ -154,10 +154,14 @@ def write_report(report: CheckReport, data_dir: Path) -> Path      # <data_dir>/
 
 ```python
 def build_synth(method: Literal["shuffle", "gaussian", "sign_flip"], source_symbol: str,
-                n_paths: int, seed: int) -> str      # returns synth_id
+                n_paths: int, seed: int, *, store: BarStore | None = None) -> str
+    # Returns the synth_id. A complete dataset is left alone, a damaged one rebuilt.
+def path_dataset(synth_id: str, path: int) -> str    # "synth:<synth_id>-p03", for load_bars
+def make_path(bars: pd.DataFrame, method: SynthMethod, rng: np.random.Generator) -> pd.DataFrame
+    # One path; pure.
 ```
 
-A synthetic path has the same dates and columns as its source so eras apply unchanged.
+A synthetic path has the same dates, columns and first bar as its source, so eras apply unchanged. The source is development data only, so the holdout era has no signal-free counterpart.
 
 ### 1.3 Strategy spec (`alphaillusion.spec`)
 

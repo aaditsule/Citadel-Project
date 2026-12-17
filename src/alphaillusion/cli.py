@@ -221,7 +221,22 @@ def data_verify() -> None:
 @synth_app.command("build")
 def synth_build(config: ConfigOption = None) -> None:
     """Build signal-free datasets."""
-    _not_implemented("M1.11")
+    from alphaillusion.config import ConfigError, load_config
+    from alphaillusion.synth import build_synth
+
+    try:
+        settings = load_config(config if config is not None else BASE_CONFIG)
+        synth = settings.synth
+        broken = sorted(set(synth.instruments) & set(settings.data.price_breaks))
+        if broken:
+            raise ConfigError(f"prices with unadjusted breaks (D47): {', '.join(broken)}")
+        for method in synth.methods:
+            for symbol in synth.instruments:
+                synth_id = build_synth(method, symbol, synth.n_paths, synth.seed)
+                typer.echo(f"{synth_id}  {method}, {symbol}, {synth.n_paths} paths")
+    except (ConfigError, OSError, ValueError) as exc:
+        typer.echo(f"Not built: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
 
 
 # --------------------------------------------------------------------------- spec

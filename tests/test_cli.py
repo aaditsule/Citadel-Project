@@ -77,7 +77,7 @@ def test_documented_options_exist() -> None:
 
 @pytest.mark.parametrize(
     "argv",
-    [["synth", "build"], ["gen", "llm", "--dry-run"], ["run", "x.yaml"], ["figures", "build"]],
+    [["gen", "grid"], ["gen", "llm", "--dry-run"], ["run", "x.yaml"], ["figures", "build"]],
     ids=" ".join,
 )
 def test_stub_exits_non_zero_and_names_its_task(argv: list[str]) -> None:

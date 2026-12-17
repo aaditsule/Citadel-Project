@@ -88,7 +88,8 @@ artifacts/
                                # includes the holdout period (section 11)
     dev/<interval>/<symbol>.parquet       # bars before holdout_start
     holdout/<interval>/<symbol>.parquet   # bars from holdout_start (guarded)
-  synth/<synth_id>/<symbol>.parquet  +  synth.json
+  synth/<synth_id>/synth.json             # method, source, seed, file hashes
+  synth/<synth_id>-p<path>/<symbol>.parquet   # one directory per path
   pools/<pool_id>/
     pool.json                  # generator config, counts, validity rate, model training cutoffs (D32)
     strategies.parquet         # one row per generated item, valid or not
@@ -133,7 +134,7 @@ One row per trial. Written before any selection or filtering.
 | --- | --- |
 | Identity | `trial_id`, `run_id`, `pool_id`, `item_id`, `spec_hash` |
 | Provenance | `generator`, `provider`, `model`, `prompt_id`, `prompt_style`, `temperature` |
-| Setting | `instrument`, `dataset` (`real` or `synth:<synth_id>`), `era`, `cost_profile` |
+| Setting | `instrument`, `dataset` (`real` or `synth:<synth_id>-p<path>`), `era`, `cost_profile` |
 | IS results | `is_sharpe`, `is_exposure`, `is_excess_sharpe`, `is_return_ann`, `is_vol_ann`, `is_skew`, `is_kurt`, `is_max_dd`, `is_trades`, `is_turnover`, `is_n_obs` |
 | OOS results | `oos_sharpe`, `oos_exposure`, `oos_excess_sharpe`, `oos_return_ann`, `oos_vol_ann`, `oos_max_dd`, `oos_trades`, `oos_n_obs` |
 | Complexity | `n_params`, `n_indicators`, `n_conditions`, `depth` |
@@ -149,6 +150,18 @@ For each (dataset, instrument, era): a Parquet file with one row per day and one
 ### 5.5 LLM call log (`llm_calls.jsonl`)
 
 One JSON object per call: `call_id`, `provider`, `model` (exact version string), `request` (messages, temperature, max tokens, any structured-output settings), `response_text` (verbatim), `response_meta` (provider's reported model, token counts, finish reason), `started_at`, `latency_ms`, `attempt`, `transport_error`.
+
+### 5.6 Signal-free paths
+
+Built by `synth/paths.py` from development bars (D18, D28). Each day after the first becomes a gap from the previous close plus high, low and close relative to the open, all in logs. The mean close-to-close log return is taken out of the gap. Prices are rebuilt from the source's first bar.
+
+| Method | What happens to the days | Volume and open interest |
+| --- | --- | --- |
+| `shuffle` | Put in random order | Move with their day |
+| `sign_flip` | Stay in place; each is mirrored with probability one half | Stay in place |
+| `gaussian` | Replaced by a random walk: independent normal gap and open-to-close moves, variances in the source's proportion and adding up to its close-to-close variance; high and low drawn from the distributions of a Brownian path's maximum and minimum | Stay in place |
+
+Paths are independent across instruments, methods and path numbers; the seed of a path depends on the root seed, the method, the instrument's name and the path number. Because the log mean is set to zero, the mean simple return stays at about half the variance: holding the index has an annual Sharpe of about +0.08 (NIFTY 50) and +0.12 (NIFTY BANK) on these paths.
 
 ## 6. Backtester
 
