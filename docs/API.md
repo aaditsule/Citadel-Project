@@ -119,6 +119,12 @@ def freeze_data(data: DataConfig, store: BarStore, *,
                 accept_failed_checks: bool = False) -> tuple[Manifest, CheckReport]
     # FreezeError if the holdout ledger exists, or if a data check fails and is not accepted.
 
+# breaks.py: unadjusted demergers, data.price_breaks (D47)
+def break_in_era(data: DataConfig, symbol: str, era: Era) -> date | None
+    # First break inside the era's windows. None = the instrument may enter the era.
+def history_start(data: DataConfig, symbol: str, era: Era) -> date | None
+    # First day usable for warm-up; None = no limit. ValueError if the era contains a break.
+
 # calendar.py
 @dataclass(frozen=True)
 class TradingCalendar:                               # CalendarError outside first..last

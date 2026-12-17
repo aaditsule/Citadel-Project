@@ -85,7 +85,7 @@ If the agent cannot access a source paper to obtain a worked example, it stops a
 | --- | --- | --- |
 | M4.1 | Indicators with reference tests | T-B5, T-B6 |
 | M4.2 | Condition evaluation to boolean arrays, including lags and crosses | T-B3, T-B4 |
-| M4.3 | Position state machine, risk exits, era handling, warm-up | T-B11, T-B12, T-B13 |
+| M4.3 | Position state machine, risk exits, era handling, warm-up (with the limit of D47) | T-B11, T-B12, T-B13 |
 | M4.4 | Cost model from component rates; all profiles | T-B8, T-B9 |
 | M4.5 | Return calculation with next-open fills; exposure and excess Sharpe (D24); golden cases by hand | T-B1, T-B2, T-B14, T-B15 |
 | M4.6 | `run_many` with indicator cache and multiprocessing | T-B10; performance target measured and recorded |
@@ -111,7 +111,7 @@ If the agent cannot access a source paper to obtain a worked example, it stops a
 | Task | Description | Done when |
 | --- | --- | --- |
 | M6.1 | Run registry, deterministic run IDs, `run.json`, trial-log and returns-matrix writers | T-R2, T-R5, T-R6 |
-| M6.2 | Trial orchestration across instruments, datasets, eras, cost profiles | T-R1, T-R3, T-R4 |
+| M6.2 | Trial orchestration across instruments, datasets, eras, cost profiles; instruments left out of eras by D47 | T-R1, T-R3, T-R4 |
 | M6.3 | Run-level metrics stage writing `metrics/*.parquet` | Metrics files present and deterministic |
 | M6.4 | E1 and E2 experiment modules | T-R8 on fixtures |
 | M6.5 | E3 module: equal-N subsampling, best-of-N against the formula at raw N and N_eff, N_eff ratio, PBO, DSR raw and N_eff, complexity (descriptive) | Outputs for Table 2 on fixtures |

@@ -18,6 +18,13 @@ data:
   calendar_file: configs/calendar/nse_holidays.csv
   listed_from: { MAZDOCK: 2020-10-12 }   # D43
   keep_first_bar: { NIFTY BANK: [2015-08-10] }   # D45
+  price_breaks:                          # D47
+    ADANIENT: [2015-06-03, 2018-04-05, 2018-09-06]
+    CGPOWER: [2015-01-01, 2016-03-15]
+    GRASIM: [2017-07-19]
+    MOTHERSON: [2022-01-14]
+    SIEMENS: [2025-04-07]
+    VEDL: [2026-04-30]
 
 kite:
   base_url: https://api.kite.trade

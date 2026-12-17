@@ -54,6 +54,17 @@ NonNegativeFloat = Annotated[float, Field(ge=0)]
 Rate = Annotated[float, Field(ge=0, le=1)]
 
 
+def _default_price_breaks() -> dict[str, list[date]]:
+    return {
+        "ADANIENT": [date(2015, 6, 3), date(2018, 4, 5), date(2018, 9, 6)],
+        "CGPOWER": [date(2015, 1, 1), date(2016, 3, 15)],
+        "GRASIM": [date(2017, 7, 19)],
+        "MOTHERSON": [date(2022, 1, 14)],
+        "SIEMENS": [date(2025, 4, 7)],
+        "VEDL": [date(2026, 4, 30)],
+    }
+
+
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
@@ -92,6 +103,8 @@ class DataConfig(_Model):
     """First trading day of an instrument for which the source has earlier rows (D43)."""
     keep_first_bar: dict[str, list[date]] = {"NIFTY BANK": [date(2015, 8, 10)]}
     """Days with several daily bars on which the earliest is kept, not the latest (D44, D45)."""
+    price_breaks: dict[str, list[date]] = Field(default_factory=_default_price_breaks)
+    """Days on which prices jump because a demerger was not adjusted for (D47)."""
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -100,6 +113,9 @@ class DataConfig(_Model):
         if not self.intervals:
             raise ValueError("data.intervals must not be empty")
         _require_unique(self.intervals, "data.intervals")
+        for symbol, days in self.price_breaks.items():
+            if not days or sorted(set(days)) != days:
+                raise ValueError(f"data.price_breaks[{symbol}] must list increasing dates")
         if self.universe.stocks_file is None:
             path = f"configs/universe/{self.universe.stocks}_{self.freeze_date.isoformat()}.csv"
             universe = self.universe.model_copy(update={"stocks_file": path})

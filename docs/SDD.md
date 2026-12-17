@@ -172,7 +172,7 @@ The state machine is the only non-vectorised part; implement it as a compiled lo
 
 ### 6.3 Warm-up and eras
 
-Indicators are computed on all available history before the era's IS start, so the first IS day already has valid values. A strategy whose longest lookback exceeds available history for an instrument gets `status = not_applicable`. Positions are flattened at the IS/OOS boundary; OOS starts flat. An instrument enters an era only if it has bars for the full IS window.
+Indicators are computed on all available history before the era's IS start, but on nothing up to and including an unadjusted price break (D47, `data.breaks.history_start`), so the first IS day already has valid values. A strategy whose longest lookback exceeds available history for an instrument gets `status = not_applicable`. Positions are flattened at the IS/OOS boundary; OOS starts flat. An instrument enters an era only if it has bars for the full IS window and no price break in the IS or OOS window (D47, `data.breaks.break_in_era`).
 
 ### 6.4 Parameter sensitivity
 

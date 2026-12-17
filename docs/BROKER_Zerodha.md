@@ -122,10 +122,10 @@ An instrument without exactly one match in the master stops the fetch, with ever
 | Issue | Impact | Handling |
 | --- | --- | --- |
 | Survivorship bias | The instrument list covers current listings; delisted stocks and past index members are missing | Index-level headline (D4); limitation stated; optional rebuild from NSE archives later |
-| Splits and bonuses | Prices are adjusted: nine known events checked, no break. Volume is adjusted too, except for EICHERMOT before 2020-08-24 | Recorded in `artifacts/data/corporate_actions.md`; EICHERMOT is Q16 |
-| Demergers | Zerodha's support page says they are adjusted; CGPOWER, ADANIENT, GRASIM and MOTHERSON show breaks of 12% to 190% | Open (Q15) |
+| Splits and bonuses | Prices are adjusted: nine known events checked, no break. Volume is adjusted too, except for EICHERMOT before 2020-08-24 | Recorded in `artifacts/data/corporate_actions.md`; EICHERMOT is kept as delivered (D48) |
+| Demergers | Zerodha's support page says they are adjusted; CGPOWER, ADANIENT, GRASIM and MOTHERSON show breaks of 12% to 190% | Listed in `data.price_breaks`; the stock is left out of eras that contain a break (D47) |
 | Dividends | Ordinary dividends are not adjusted. Two large falls that fit big dividends (COALINDIA 2014-01-17, HINDZINC 2016-04-06) are not adjusted either | Limitation stated |
-| Odd opening prices | 54 stock-days open more than 12% off and reverse the same day, 47 of them before April 2013. Orders fill at the open, so they can create false gains or losses. The indices have none | Open (Q17) |
+| Odd opening prices | 54 stock-days open more than 12% off and reverse the same day, 47 of them before April 2013. Orders fill at the open, so they can create false gains or losses. The indices have none | Kept as delivered; limitation stated (D48) |
 | Expired options | No history | Options are out of scope |
 | Session change | Per the research plan: since 3 Aug 2026, closing-auction stocks trade continuously only until 3:15 PM, and F&O runs to 3:40 PM | Daily bars: check for a break in the close definition around that date. Minute bars: treat as a structural break or end the intraday sample before it |
 | Daily close definition | Daily bars come from the exchange's bhavcopy, so the close is the official close, not the last trade: the weighted average of the last 30 minutes, or the closing-auction price for stocks in the auction (Zerodha support pages, read 2026-12-17) | Comparable with bhavcopy; differs from the last minute bar |

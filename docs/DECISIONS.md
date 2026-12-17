@@ -320,7 +320,31 @@ Kite's continuous series is a plain concatenation of contracts, not back-adjuste
 | NIFTY-FUT | 169 | +0.335 | +0.317 | 0.357 | 0.703 |
 | BANKNIFTY-FUT | 164 | +0.323 | +0.312 | 0.380 | 0.834 |
 
-On the other days around expiry the median size is 0.06 to 0.11. The jumps add up to about 3.8% a year, a gain that a long position would not have earned. They are not negligible, so the condition for revisiting D11 is not met. **Proposed outcome:** D11 stands. The futures robustness runs must deal with roll days before they are used; how is not decided. Awaiting the owner (Q14).
+On the other days around expiry the median size is 0.06 to 0.11. The jumps add up to about 3.8% a year, a gain that a long position would not have earned. They are not negligible, so the condition for revisiting D11 is not met. The outcome is D46.
+
+## Decided 2026-12-17 — after the corporate-action spot-check
+
+Decided by the owner before any strategy was run. The evidence is in `artifacts/data/corporate_actions.md`.
+
+### D46 — D11 stands
+Spot index returns stay the main series; continuous futures are robustness only. **Why:** the roll jumps measured above are not negligible. **Open:** how the futures runs treat roll days; to be decided before they are used.
+
+### D47 — Demergers that are not adjusted
+The days are listed in `data.price_breaks`. An instrument is left out of every era whose in-sample or out-of-sample window contains one of its breaks, and indicators use no bars up to and including the last break before an era. The frozen files are unchanged.
+
+| Stock | Breaks | Left out of |
+| --- | --- | --- |
+| ADANIENT | 2015-06-03, 2018-04-05, 2018-09-06 | E-A, E-B, E-C |
+| CGPOWER | 2015-01-01, 2016-03-15 | E-A, E-B |
+| GRASIM | 2017-07-19 | E-A, E-B, E-C |
+| MOTHERSON | 2022-01-14 | E-C, E-H |
+| SIEMENS | 2025-04-07 | E-H |
+| VEDL | 2026-04-30 | E-H |
+
+**Why:** the jumps are not returns anyone earned, and a correction factor would be an invented number. **Alternatives rejected:** adjusting the prices; dropping the stocks altogether. SIEMENS and VEDL were flagged by the data check, which shows only the date in the holdout period; that both days are ex-dates of demergers comes from news reports (Business Standard 125040700442; Zerodha support, "vedanta-demergers"). **Limit:** the list rests on the 20% jump check and on the events looked up; a smaller unadjusted demerger may remain, above all in the holdout period, whose prices were not looked at.
+
+### D48 — EICHERMOT's volume and odd opening prices
+Both are kept as delivered and stated as limitations of the stock results. EICHERMOT's volume before 2020-08-24 is not adjusted for its 10:1 split, so volume signals are distorted while their lookback spans that day. On 54 stock-days, 47 of them before April 2013, the open lies more than 12% from the previous close and the price comes back the same day; orders fill at the open, so these days can create false gains or losses. The two indices have no such day. **Why:** any replacement value would be invented.
 
 ## Decisions to make later
 

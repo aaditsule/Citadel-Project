@@ -9,9 +9,9 @@ This file is the single place for build status. The agent updates it at the end 
 | Item | State |
 | --- | --- |
 | Phase | Stage 1 in progress: M2 tasks complete; M3 complete, gate passed; M1 started |
-| Next task | M1.10 (owner: answer Q14 to Q17), M1.11 (signal-free data). Also open: M4.1 (backtester), M5.1 |
+| Next task | M1.11 (signal-free data). Also open: M4.1 (backtester), M5.1 |
 | Blockers | None for M3. All five source papers are in `artifacts/papers/` (git-ignored): PSR (2012), DSR (2014) and PBO (2015 revision) downloaded from davidhbailey.com; MinBTL (2014) and Hansen (2005, April 2005 version) supplied by the owner on 2026-12-15 |
-| Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily data was frozen and verified on 2026-12-17. Enter the manifest hash in `PREREGISTRATION.md` §3 when it is finalised. Answer Q9 before M6.8 |
+| Awaiting owner | Fill the N_eff row of `PREREGISTRATION.md` §2 and add the 95% interval level and the flat-winner rule (D42) when it is finalised; review the reason-code table (`STRATEGY_SPEC.md` §4) and the description text in `schemas/strategy_spec.v1.json`, which the LLM will read; API keys for the three LLM providers. Kite: the owner reports (2026-12-15) that the API keys are in `.env` and the account is on a paid plan with historical data; the daily data was frozen and verified on 2026-12-17. Enter the manifest hash in `PREREGISTRATION.md` §3 when it is finalised, and the stocks left out of E-H in §2 (D47). Answer Q9 before M6.8 |
 
 ## Component gates
 
@@ -80,7 +80,7 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | M1.7 | Freeze, manifest, verify | Done | 2026-12-16 | T-D8 and T-D11 pass on made-up data; the real freeze is the owner's step in M1.9 |
 | M1.8 | Holdout guard and token | Done | 2026-12-17 | T-D10 passes on made-up data. `alpha holdout run` itself is M6.8 |
 | M1.9 | live smoke test, then full daily fetch, checks, freeze (owner) | Done | 2026-12-17 | Verified by the owner: 625 files, manifest `58c5b1c7b5ca2bc4116408111eb80f343211bda8872244d8553d770e510aed4e`. Failed checks explained in D43, D44 and D45 |
-| M1.10 | corporate-action spot-check (owner) | Awaiting owner | 2026-12-17 | Checked and measured by the agent; recorded in `artifacts/data/corporate_actions.md` and `DECISIONS.md`. Done when Q14 to Q17 are answered |
+| M1.10 | corporate-action spot-check (owner) | Done | 2026-12-17 | Recorded in `artifacts/data/corporate_actions.md` and `DECISIONS.md`; D11 confirmed (D46). Rule for unadjusted demergers added (D47), T-D13 passes |
 | M1.11 | Signal-free data builder, all three methods | Not started | | |
 | M1.12 | Minute-bar fetch | Not started | | |
 
@@ -229,10 +229,10 @@ From the research plan. Tick only with evidence (a test ID, a file or a commit).
 | Q11 | Keep the eleven stock-days with zero volume as delivered? Suggested: yes, with this explanation, and freeze with `--accept-failed-checks`. Needed before the freeze | 2026-12-17 | Agreed 2026-12-17, as suggested (D43) |
 | Q12 | Where a day has two different daily bars, which is kept? Suggested: the later one. Concerns four NIFTY BANK days in 2015. Needed before the freeze | 2026-12-17 | Agreed 2026-12-17, as suggested (D44) |
 | Q13 | Make 2015-08-10 an exception to D44 for NIFTY BANK and keep the earlier bar? Suggested: yes, as a named exception in the config. Needs a new freeze | 2026-12-17 | Agreed 2026-12-17 (D45) |
-| Q14 | Does D11 stand: spot index as the main series, futures only as robustness? Suggested: yes; the roll jumps are about +0.33% a month | 2026-12-17 | |
-| Q15 | How to treat stocks whose demergers are not adjusted (CGPOWER, ADANIENT, GRASIM, MOTHERSON; perhaps SIEMENS and VEDL in the holdout period)? Suggested: list the break dates in the config and leave a stock out of any era whose in-sample or out-of-sample window contains one; no history from before a break as warm-up; frozen files unchanged. Needed before M6 | 2026-12-17 | |
-| Q16 | EICHERMOT's volume before its split of 2020-08-24 is about a tenth of what it should be. Suggested: keep as delivered and state it; only volume signals are affected, for the length of their lookback | 2026-12-17 | |
-| Q17 | 54 stock-days with odd opening prices, 47 before April 2013. Suggested: keep as delivered and state it as a limitation of the stock results; the indices have none | 2026-12-17 | |
+| Q14 | Does D11 stand: spot index as the main series, futures only as robustness? Suggested: yes; the roll jumps are about +0.33% a month | 2026-12-17 | Agreed 2026-12-17, as suggested (D46) |
+| Q15 | How to treat stocks whose demergers are not adjusted (CGPOWER, ADANIENT, GRASIM, MOTHERSON; perhaps SIEMENS and VEDL in the holdout period)? Suggested: list the break dates in the config and leave a stock out of any era whose in-sample or out-of-sample window contains one; no history from before a break as warm-up; frozen files unchanged. Needed before M6 | 2026-12-17 | Agreed 2026-12-17, as suggested (D47) |
+| Q16 | EICHERMOT's volume before its split of 2020-08-24 is about a tenth of what it should be. Suggested: keep as delivered and state it; only volume signals are affected, for the length of their lookback | 2026-12-17 | Agreed 2026-12-17, as suggested (D48) |
+| Q17 | 54 stock-days with odd opening prices, 47 before April 2013. Suggested: keep as delivered and state it as a limitation of the stock results; the indices have none | 2026-12-17 | Agreed 2026-12-17, as suggested (D48) |
 
 ## Discoveries and deviations
 
@@ -283,8 +283,10 @@ Record anything that differs from the documents: a Kite behaviour, a model that 
 | 2026-12-17 | For the same reason the check had missed six days with two bars. COALINDIA and ONGC on 2015-12-31: identical. NIFTY BANK on 2015-06-29, 2015-07-02, 2015-08-10 and 2015-11-11: closes 0.1% to 2.0% apart. On 2015-06-29 the first bar's return of -2.67% is the fall reported at 09:27 that morning (Business Standard), the second's -0.71% is near the Nifty's reported -0.75% at the close. On 2015-11-11 the first bar's close equals the day before, and the second is stamped in the Muhurat session | `BROKER_Zerodha.md` §9 | The check now finds repeats by day; the later bar is kept (D44) |
 | 2026-12-17 | NIFTY BANK has about a hundred daily bars between 2015-06-22 and 2015-11-20 stamped at irregular times, many before the market opens. Some may be snapshots like the first bars above, even where there is only one | — | To be tested after the freeze on development data, against the Bank Nifty future and the Nifty 50 (M1.10) |
 | 2026-12-17 | First freeze: 104 instruments, 325,260 development and 50,515 holdout bars, manifest `c0c57ed589fc482cd3bd566a59e50d78a34339032c3fa5875d7c08095ea84fa5`. Development data was then used to test NIFTY BANK. (a) The bars with irregular times of June to November 2015 are sound: daily returns correlate 0.992 with the Bank Nifty future, 0.987 in the year before and 0.991 in the year after. (b) D44's rule is right for 2015-06-29 and 2015-11-11 and makes no real difference on 2015-07-02, but is **wrong for 2015-08-10**. Regressed on eight bank stocks (298 days, residual s.d. 0.14%), the later bar is off by +5.9 s.d. that day and -6.5 the next; the earlier one by -0.5 and -0.2. Reuters reported the Bank Nifty down 1.37% on 2015-08-11; the earlier bar gives -1.38%, the later -2.24%. (c) A screen for one-day errors that reverse the next day, over about 3,680 development days of each index, finds only this one | D44, D45 | Exception D45; the data was frozen again on 2026-12-17 |
-| 2026-12-17 | Spot-check (M1.10). Splits and bonuses are adjusted in price (nine events). Demergers are not reliably adjusted, against Zerodha's own support page: CGPOWER 2015-01-01 and 2016-03-15, ADANIENT 2015-06-03, 2018-04-05 and 2018-09-06, GRASIM 2017-07-19, MOTHERSON 2022-01-14. EICHERMOT's volume is not adjusted before its 2020 split. 54 stock-days have odd opening prices | `BROKER_Zerodha.md` §8 | Q15 to Q17 |
-| 2026-12-17 | The continuous futures are not back-adjusted; the day after expiry jumps by about +0.33% against spot | D11, `BROKER_Zerodha.md` §7 | Q14 |
+| 2026-12-17 | Spot-check (M1.10). Splits and bonuses are adjusted in price (nine events). Demergers are not reliably adjusted, against Zerodha's own support page: CGPOWER 2015-01-01 and 2016-03-15, ADANIENT 2015-06-03, 2018-04-05 and 2018-09-06, GRASIM 2017-07-19, MOTHERSON 2022-01-14. EICHERMOT's volume is not adjusted before its 2020 split. 54 stock-days have odd opening prices | `BROKER_Zerodha.md` §8 | D47, D48 |
+| 2026-12-17 | The continuous futures are not back-adjusted; the day after expiry jumps by about +0.33% against spot | D11, `BROKER_Zerodha.md` §7 | D46 |
+| 2026-12-17 | While confirming the SIEMENS and VEDL demergers by web search, the agent saw a few reported prices of these two stocks for 2025-04-07 and 2026-04-30 in the result summaries. No holdout file was read, nothing was chosen from them, and both stocks are left out of E-H | D47 | Logged |
+| 2026-12-17 | M4.3 and M6.2 must call `break_in_era` and `history_start`; nothing uses them yet | `SDD.md` §6.3 | To do in M4.3 and M6.2 |
 
 ## Work log
 
@@ -292,6 +294,7 @@ Newest first. One entry per session: what was done, what is next.
 
 | Date | Tasks | Summary | Next |
 | --- | --- | --- | --- |
+| 2026-12-17 | M1.10 | Owner agreed to Q14 to Q17: D46, D47, D48. `data.price_breaks` and `data/breaks.py` added, tests first. The message asking Q15 said ADANIENT leaves two development eras; it is three. Frozen files and manifest unchanged | M1.11 |
 | 2026-12-17 | M1.10 | Corporate actions, dividends, opening prices, close definition and futures rolls examined on development data. Ex-dates come from web search results, some pages opened; the record marks which. No code changed | Owner: Q14 to Q17. Then M1.11 |
 | 2026-12-17 | M1.9 | Second freeze with D45, verified by the owner: 104 instruments, 325,260 development and 50,515 holdout bars, 625 files, manifest `58c5b1c7b5ca2bc4116408111eb80f343211bda8872244d8553d770e510aed4e`. The screen for one-day errors in the two indices now finds none. The single live smoke test of `BROKER_Zerodha.md` §11 was not run separately; the full fetch covered it | M1.10, M1.11 |
 | 2026-12-17 | M1.9 | D45 recorded and applied through `data.keep_first_bar`; the manifest lists such days as `first_kept`. Commit `ec2d5c7` carries this message but holds only the config key and the manifest field; the rule itself, its test and the documents are in the commit after it | Owner: freeze again, verify |

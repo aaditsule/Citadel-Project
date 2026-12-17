@@ -77,6 +77,7 @@ The Kite access token is short-lived and is stored in `artifacts/.kite_session.j
 | `data.calendar_file` | `configs/calendar/nse_holidays.csv` | Weekdays without trading (`closed`) and special sessions (`session`), each with its source; a `# covers:` line gives the complete range |
 | `data.listed_from` | `{MAZDOCK: 2020-10-12}` | First trading day of an instrument for which the source has earlier rows; those rows are left out by the data checks and the freeze (D43) |
 | `data.keep_first_bar` | `{NIFTY BANK: [2015-08-10]}` | Days with several daily bars on which the freeze keeps the earliest instead of the latest (D44, D45) |
+| `data.price_breaks` | six stocks, see `configs/base.yaml` | Days on which prices jump because a demerger was not adjusted for. The stock is left out of eras that contain one, and no earlier bars are used for warm-up (D47) |
 
 ### `kite`
 

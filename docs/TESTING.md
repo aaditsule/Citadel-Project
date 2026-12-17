@@ -46,6 +46,7 @@ Real market data never enters the repo.
 | T-D10 | `load_bars_with_holdout` fails without a valid token |
 | T-D11 | Freeze refuses when the holdout ledger exists |
 | T-D12 | No secret value appears in logs or artifacts after a mocked fetch |
+| T-D13 | An era containing an unadjusted price break of an instrument is found at both window edges; warm-up starts after the last earlier break; the stocks left out per era match D47 |
 
 ### 3.2 Signal-free data
 
