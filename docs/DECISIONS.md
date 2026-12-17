@@ -56,7 +56,9 @@ To change a decision: add a new dated entry that supersedes the old one. Do not 
 | D48 | EICHERMOT's volume and odd opening prices | Decided 2026-12-17 | Kept as delivered; limitations stated |
 | D49 | Signal-free details (amends D18) | Decided 2026-12-17 | `shuffle` draws days with replacement; Gaussian bars by a random walk within the day; the log mean is removed |
 | D50 | Indicator definitions | Proposed 2026-12-17; confirmed 2026-12-17 | Usual charting conventions; `stddev` in percent |
-| D51 | Crosses and missing values in conditions | Proposed 2026-12-17 | Touching counts as the near side of a cross; a comparison without a value is unknown, not false |
+| D51 | Crosses and missing values in conditions | Proposed 2026-12-17; confirmed 2026-12-17 | Touching counts as the near side of a cross; a comparison without a value is unknown, not false |
+| D52 | Eras without warm-up history | Decided 2026-12-17 | The strategy stays flat until every operand has a value; those days count |
+| D53 | Position rules left open | Proposed 2026-12-17 | Two entries at once cancel; status is decided in sample; details below |
 | D40 | Expected maximum Sharpe at very small N | Proposed 2026-12-15; confirmed 2026-12-15 | Floored at zero; exactly zero for one trial; fractional N allowed |
 | D36 | Indicator identity in the spec hash | Proposed 2026-12-14; confirmed 2026-12-15 | Indicators with equal definitions are one indicator; `atr` input ignored |
 
@@ -363,7 +365,7 @@ Decided by the owner before any strategy was run on these data.
 
 ## Proposed 2026-12-17 — indicator definitions and conditions
 
-D50 was confirmed by the owner on 2026-12-17.
+D50 and D51 were confirmed by the owner on 2026-12-17.
 
 ### D50 — Exact definitions of the indicators
 `STRATEGY_SPEC.md` named the indicators but left open how averages start, which standard deviation is used and in what unit `stddev` is. **Proposal:** the table in `STRATEGY_SPEC.md` §3. It follows the usual charting conventions (Wilder's smoothing for `rsi` and `atr`, the population standard deviation for Bollinger bands). `zscore` uses the same deviation as `bbands`, so a z-score of 2 is the upper band at k = 2. `stddev` uses `ddof = 1`, as the project does for volatility (D37).
@@ -375,6 +377,20 @@ D50 was confirmed by the owner on 2026-12-17.
 
 1. **Crosses.** `cross_above` is true when left was at or below right on the previous bar and is above it on the signal bar; `cross_below` is the mirror image. **Why:** the usual charting rule. **Alternative:** require strictly below before, which misses a cross that pauses exactly on the line.
 2. **Missing values.** Where an operand has no value (warm-up, division by zero) the comparison is unknown. `not` of unknown is unknown; `and` is false if any argument is false, `or` is true if any is true, otherwise unknown carries through. A signal is given only where the whole condition is true. **Why:** if unknown were simply false, `not (close < sma200)` would be true, and would buy, on every day before the average exists.
+
+## Decided 2026-12-17 — warm-up
+
+### D52 — Eras without warm-up history
+Where the bars before an era are too few for a strategy's warm-up, it stays flat until every one of its operands has a value. Those days count as flat days. It is `not_applicable` only if no bar of the in-sample window or before has a value for every operand. **Why:** era E-A starts where the data starts, so the earlier rule of `SDD.md` §6.3 would have made every strategy in E-A `not_applicable`; someone with data from 2010 would see the same flat start. **Cost:** in E-A a slow strategy loses in-sample time, up to 519 of about 1,490 days. **Alternative rejected:** start E-A about two years later.
+
+## Proposed 2026-12-17 — positions
+
+### D53 — Position rules left open by `SDD.md` §6.1 and §6.2
+1. **Both entries at once.** If the long and the short entry are true on the same bar while flat, neither is taken.
+2. **Windows.** Each window starts flat on its first day, so its first possible fill is the open of its second day, from a signal of its first. A signal from the day before the window is not used. A position open on the last day ends with the window and is not charged an exit, in line with D37 and T-B14.
+3. **Risk exits** are checked from the close of the entry day on. Reaching the level exactly counts. `max_holding_days` is the number of days held.
+4. **Trades** are entries.
+5. **Status.** `no_trades` means no trade in sample, whatever happens out of sample. **Why:** selection happens in sample, and the status must not change when the holdout run adds out-of-sample results.
 
 ## Decisions to make later
 

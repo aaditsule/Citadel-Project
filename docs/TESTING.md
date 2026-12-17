@@ -89,7 +89,7 @@ Real market data never enters the repo.
 | T-B10 | `run_many` equals `run_backtest` applied one by one |
 | T-B11 | Positions are flat at the OOS start; stocks never hold −1 |
 | T-B12 | A strategy with no trades gets `status = no_trades` and null Sharpe |
-| T-B13 | Lookback longer than history gives `not_applicable`, not an error |
+| T-B13 | A lookback longer than the history up to the end of the IS window gives `not_applicable`, not an error; a shorter one waits flat until its values exist (D52) |
 | T-B14 | A constant-position strategy reproduces buy-and-hold returns net of one entry cost |
 | T-B15 | **Golden:** exposure and excess Sharpe on `bars_tiny` match a hand calculation (`SDD.md` §6.7); on every day a full long position is held from close to close with costs off, the excess return is exactly zero when exposure is 1 |
 

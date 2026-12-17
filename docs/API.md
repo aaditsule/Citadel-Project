@@ -217,6 +217,13 @@ def compute_signals(spec: StrategySpec, bars: pd.DataFrame) -> Signals
     # entry, exit, short_entry, short_exit: one bool per bar, or None (D51).
 def signal_warmup(spec: StrategySpec) -> int         # bars before every operand has a value
 
+def hold(signals: Signals, open_: np.ndarray, close: np.ndarray,
+         risk: Risk | None) -> np.ndarray            # positions over one window
+def era_positions(spec: StrategySpec, bars: pd.DataFrame, era: Era,
+                  kind: Literal["index", "stock", "future"]) -> EraPositions
+    # status, direction_applied, in_sample, oos, is_trades, oos_trades (D52, D53).
+    # bars include the history before the era; oos is None if they end before it.
+
 class CostModel:
     def cost(self, side: Literal["buy", "sell"], notional: float) -> float
 ```

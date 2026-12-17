@@ -179,13 +179,13 @@ Positions are −1, 0 or +1 times full notional. No leverage, no pyramiding, no 
 
 ### 6.2 State machine
 
-Flat → Long on `entry`. Long → Flat on `exit` or any risk exit. For `long_short`: Flat → Short on `short_entry`; Short → Flat on `short_exit` or a risk exit. If entry and exit are both true on the same bar, exit wins. A direct Long → Short flip needs two bars. Stock instruments ignore short conditions (D14), which is recorded in the trial as `direction_applied`.
+Flat → Long on `entry`. Long → Flat on `exit` or any risk exit. For `long_short`: Flat → Short on `short_entry`; Short → Flat on `short_exit` or a risk exit. If entry and exit are both true on the same bar, exit wins. A direct Long → Short flip needs two bars. If both entries are true on the same bar, neither is taken (D53). Stock instruments ignore short conditions (D14), which is recorded in the trial as `direction_applied`.
 
 The state machine is the only non-vectorised part; implement it as a compiled loop (Numba) or a NumPy-coded pass over precomputed boolean arrays.
 
 ### 6.3 Warm-up and eras
 
-Indicators are computed on all available history before the era's IS start, but on nothing up to and including an unadjusted price break (D47, `data.breaks.history_start`), so the first IS day already has valid values. A strategy whose longest lookback exceeds available history for an instrument gets `status = not_applicable`. Positions are flattened at the IS/OOS boundary; OOS starts flat. An instrument enters an era only if it has bars for the full IS window and no price break in the IS or OOS window (D47, `data.breaks.break_in_era`).
+Indicators are computed on all available history before the era's IS start, but on nothing up to and including an unadjusted price break (D47, `data.breaks.history_start`), so the first IS day already has valid values. Where that history is too short, the strategy stays flat until every operand has a value; it gets `status = not_applicable` if none has one by the end of the IS window (D52). Positions are flattened at the IS/OOS boundary; OOS starts flat. An instrument enters an era only if it has bars for the full IS window and no price break in the IS or OOS window (D47, `data.breaks.break_in_era`).
 
 ### 6.4 Parameter sensitivity
 
@@ -197,7 +197,7 @@ Costs are computed from component rates per side, not from a single hand-typed t
 
 ### 6.6 Sharpe
 
-`sharpe = mean(r) / std(r, ddof=1) * sqrt(252)` on daily returns including flat days, with risk-free 0 (D22). If the strategy never trades in the window, `status = no_trades` and Sharpe is null. Zero variance with trades is treated the same way.
+`sharpe = mean(r) / std(r, ddof=1) * sqrt(252)` on daily returns including flat days, with risk-free 0 (D22). If the strategy never trades in a window, that window's Sharpe is null; `status = no_trades` refers to the IS window (D53). Zero variance with trades is treated the same way.
 
 ### 6.7 Exposure and excess Sharpe (D24)
 
