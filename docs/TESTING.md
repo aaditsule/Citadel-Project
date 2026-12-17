@@ -84,7 +84,7 @@ Real market data never enters the repo.
 | T-B4 | **No look-ahead (future shock):** multiplying all prices after day *t* by 10 leaves positions up to *t+1* unchanged |
 | T-B5 | Each indicator matches an independent reference implementation on random data |
 | T-B6 | `highest`/`lowest` exclude the current bar |
-| T-B7 | **vectorbt cross-check:** for the grid families, total return and trade count agree with vectorbt within 1e-6 relative with costs off, and within a stated tolerance with a flat-fee cost model |
+| T-B7 | **vectorbt cross-check:** for the grid families, total return and trade count agree with vectorbt within 1e-6 relative with costs off, and within a stated tolerance with a flat-fee cost model. So do the positions, day by day. `make check` runs 40 strategies per family, `make test-all` the whole grid |
 | T-B8 | Cost model: component rates reproduce a hand-computed rupee cost for one buy and one sell in each profile; profile `none` is exactly zero |
 | T-B9 | Costs reduce returns monotonically: `none` ≥ `low` ≥ `realistic` ≥ `high` for every trial |
 | T-B10 | `run_many` equals `run_backtest` applied one by one |
@@ -93,6 +93,10 @@ Real market data never enters the repo.
 | T-B13 | A lookback longer than the history up to the end of the IS window gives `not_applicable`, not an error; a shorter one waits flat until its values exist (D52) |
 | T-B14 | A constant-position strategy reproduces buy-and-hold returns net of one entry cost |
 | T-B15 | **Golden:** exposure and excess Sharpe on `bars_tiny` match a hand calculation (`SDD.md` §6.7); on every day a full long position is held from close to close with costs off, the excess return is exactly zero when exposure is 1 |
+
+**Tolerance of T-B7 with fees.** We subtract the fee from the day's return; vectorbt takes it out of the order. On a trading day the two final values differ by a factor of about 1 + fee × (|*r*| + fee), where *r* is the return between that day's order and the close it is measured against. The tolerance on the log of the final value is the sum of fee × (|*r*| + fee) over the trading days, plus 10% for higher orders. The test also requires the fee's whole effect to be over ten times the tolerance. Measured on every seventh strategy of the grid with a fee of 10 bps a side, the largest difference was 0.03% of the final value.
+
+**Where vectorbt is set up by hand** (`tests/helpers/vbt_reference.py`): its EMA and RSI start differently from ours (D50), so both are built from its `ewm_mean`; stops are given closes only, as ours use closes; the holding limit is a pair of stops at the entry price. For long/short strategies only positions and trade counts are compared, without risk exits: vectorbt does not keep a short at constant notional (`SDD.md` §6.1) and cannot open the other side on the bar of a risk exit (D54).
 
 ### 3.5 Metrics
 
