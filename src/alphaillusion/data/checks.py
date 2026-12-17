@@ -31,6 +31,7 @@ CheckName = Literal[
     "missing_days",
     "unexpected_days",
     "duplicates",
+    "time_of_day",
     "zero_volume",
     "ohlc",
     "jumps",
@@ -45,6 +46,7 @@ _OUTCOME: dict[CheckName, Outcome] = {
     "missing_days": "fail",
     "unexpected_days": "fail",
     "duplicates": "fail",
+    "time_of_day": "note",
     "zero_volume": "fail",
     "ohlc": "fail",
     "jumps": "review",
@@ -63,8 +65,9 @@ class Finding(_Frozen):
     days: list[date]
     """The days concerned, in order."""
     details: list[str] = []
-    """For jumps before the holdout: the return of each day, in the order of the days
-    concerned, as ``<date> <return>``."""
+    """For jumps before the holdout: the return of each day, as ``<date> <return>``. For
+    ``time_of_day``: the full timestamps. For repeats before the holdout: how the bars
+    of the day differ."""
 
 
 class InstrumentChecks(_Frozen):
@@ -130,12 +133,16 @@ def check_bars(
     found("unexpected_days", (d for d in present if calendar.kind(d) == "closed"))
     found("special_sessions", (d for d in present if calendar.kind(d) == "session"))
     found("before_listing", before_listing)
-    repeated = list(day[bars["ts"].duplicated()])
+    # By day, not by timestamp: two bars of one day may carry different times.
+    repeated = list(day[day.duplicated()])
     if repeated or repeats_dropped:
         dropped = [f"{repeats_dropped} exact repeats were dropped"] if repeats_dropped else []
+        dropped += _compare_repeats(bars, day, holdout_start)
         findings.append(
             Finding(check="duplicates", outcome="fail", days=sorted(repeated), details=dropped)
         )
+    odd = bars["ts"] != bars["ts"].dt.normalize()
+    found("time_of_day", day[odd], [f"{ts:%Y-%m-%d %H:%M:%S}" for ts in bars["ts"][odd]])
     if kind not in set(allow_zero_volume):
         found("zero_volume", day[bars["volume"] == 0])
     low, high = bars["low"], bars["high"]
@@ -159,6 +166,26 @@ def check_bars(
     return InstrumentChecks(
         symbol=symbol, kind=kind, bars=len(bars), first=first, last=last, findings=findings
     )
+
+
+def _compare_repeats(bars: pd.DataFrame, day: pd.Series, holdout_start: date) -> list[str]:
+    """For each day with several bars: how every later bar differs from the first, and
+    the return of every bar's close from the day before, to tell which one fits. Days in
+    the holdout are left out."""
+    lines = []
+    for repeated in sorted(set(day[day.duplicated() & (day < holdout_start)])):
+        same = bars[day == repeated]
+        first = same.iloc[0]
+        before = bars["close"][day < repeated]
+        for _, bar in same.iterrows():
+            text = f"{repeated} {bar['ts']:%H:%M:%S}:"
+            if len(before):
+                text += f" close {bar['close'] / before.iloc[-1] - 1:+.3%} from the day before;"
+            for name in ("open", "high", "low", "close", "volume"):
+                ratio = f"{bar[name] / first[name] - 1:+.3%}" if first[name] else "n/a"
+                text += f" {name} {ratio}"
+            lines.append(text + " vs the first bar")
+    return lines
 
 
 def summarise(instruments: Sequence[InstrumentChecks]) -> CheckReport:

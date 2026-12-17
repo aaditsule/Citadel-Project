@@ -166,6 +166,28 @@ def test_bars_before_the_listing_are_left_out(market: Market) -> None:
     assert snapshot(market.raw) == raw
 
 
+def test_daily_bars_are_stamped_with_their_date(market: Market) -> None:
+    times = ["00:00:00", "09:15:00", "18:30:00"]
+    rows = [[f"{d}T{times[n % 3]}+0530", *[100.0] * 4, 7] for n, d in enumerate(DAYS)]
+    market.add("AAA", batch="b-r0", rows=rows)
+    manifest, report = freeze_data(market.data, market.store)
+    assert report.passed
+    assert report.instruments[1].days("time_of_day") == [d for n, d in enumerate(DAYS) if n % 3]
+    ts = market.store.load_bars("AAA")["ts"]
+    assert list(ts.dt.date) == DEV_DAYS
+    assert (ts == ts.dt.normalize()).all()
+    assert manifest.instruments[1].holdout_bars == 5
+
+
+def test_two_bars_for_one_day_are_never_frozen(market: Market) -> None:
+    rows = [[f"{d}T00:00:00+0530", *[100.0] * 4, 7] for d in DAYS]
+    rows.insert(3, [f"{DAYS[2]}T09:15:00+0530", *[101.0] * 4, 7])
+    market.add("AAA", batch="b-r0", rows=rows)
+    with pytest.raises(FreezeError, match=f"AAA has more than one bar on {DAYS[2]}"):
+        market.freeze(accept_failed_checks=True)
+    assert not (market.data_dir / "dev").exists()
+
+
 # --------------------------------------------------------------------------- T-D8
 
 

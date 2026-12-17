@@ -133,16 +133,17 @@ An instrument without exactly one match in the master stops the fetch, with ever
 ## 9. Data checks run after fetch
 
 1. **Missing days:** every NSE trading day between an instrument's first bar and the freeze date has a bar. Special sessions (Muhurat, budget weekends, system tests) are not required, only noted. A bar on any other closed day is a failure too (`unexpected_days`).
-2. **Duplicates:** no repeated timestamps. Exact repeats that were dropped when the raw responses were joined count as well.
+2. **Duplicates:** no day with two daily bars, whatever their times. For days before the holdout the report shows how the bars differ. The freeze refuses such a day even with `--accept-failed-checks`. Exact repeats that were dropped when the raw responses were joined count as well.
 3. **Zero volume:** no zero-volume bars for stocks and futures.
 4. **OHLC consistency:** `low ≤ open ≤ high`, `low ≤ close ≤ high`, all prices > 0.
 5. **Jumps:** flag absolute daily returns above 20% for manual review against corporate actions. A flag is not a failure.
 6. **Rows before a listing:** left out where `data.listed_from` gives the listing date (D43), noted in the report and counted in the manifest. The raw responses keep them.
-7. **Coverage:** first and last date per instrument, recorded in the manifest.
+7. **Time of day:** Kite stamps some daily bars with the session's or its own update time instead of 00:00. The report notes them and the freeze sets them to 00:00 IST, as `SDD.md` §5.1 requires.
+8. **Coverage:** first and last date per instrument, recorded in the manifest.
 
 A day that is missing or unexpected in every instrument points at the calendar (`configs/calendar/nse_holidays.csv`), not at the data, and is listed separately. Correct the calendar only with a source for the day.
 
-The checks cover the holdout period, because bad holdout data could not be repaired after the freeze. The report therefore holds dates and counts only: no prices, and the size of a jump only before `splits.holdout_start`.
+The checks cover the holdout period, because bad holdout data could not be repaired after the freeze. The report therefore holds dates and counts only: no prices, and the size of a jump, or how two bars of one day differ, only before `splits.holdout_start`.
 
 Results go to `artifacts/data/checks.json` and are shown in the dashboard. The data layer is "done" when all checks pass or every failure has a written explanation.
 

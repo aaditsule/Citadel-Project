@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from alphaillusion.config.models import DataConfig, InstrumentClass, Interval
-from alphaillusion.data.bars import check_symbol, require_daily
+from alphaillusion.data.bars import check_symbol, normalise_bars
 from alphaillusion.data.checks import (
     CheckReport,
     read_instrument_bars,
@@ -72,9 +72,9 @@ def freeze_data(
     instruments: list[tuple[FrozenInstrument, pd.DataFrame, pd.DataFrame]] = []
     for symbol, kind in universe_symbols(data.universe):
         raw, early = read_instrument_bars(data, data_dir, symbol)
-        require_daily(raw.bars)
+        bars = _stamp_daily(raw.bars, symbol)
         used += journal.entries(symbol, INTERVAL)
-        instruments.append(_split(raw.bars, check_symbol(symbol), kind, store, len(early)))
+        instruments.append(_split(bars, check_symbol(symbol), kind, store, len(early)))
 
     files = [FrozenFile(path=f"raw/{e.file}", sha256=e.sha256, rows=e.rows) for e in used]
     for path in raw_dir.glob("instruments_*.csv"):
@@ -118,6 +118,16 @@ def freeze_data(
         manifest = manifest.model_copy(update={"history": [*earlier.history, replaced]})
     write_manifest(manifest, data_dir)
     return manifest, report
+
+
+def _stamp_daily(bars: pd.DataFrame, symbol: str) -> pd.DataFrame:
+    """Daily bars carry the session date at 00:00 IST (SDD 5.1). Kite gives some of them
+    the time of the session or of its own update."""
+    ts = bars["ts"].dt.normalize()
+    if bool(ts.duplicated().any()):
+        days = ", ".join(str(d) for d in ts[ts.duplicated()].dt.date)
+        raise FreezeError(f"{symbol} has more than one bar on {days}; no rule says which to keep")
+    return normalise_bars(bars.assign(ts=ts))
 
 
 def _split(

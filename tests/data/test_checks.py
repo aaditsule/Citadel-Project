@@ -94,6 +94,33 @@ def test_td6_duplicate_bar() -> None:
     assert result.days("duplicates") == [date(2020, 1, 9)]
 
 
+def test_td6_two_bars_of_one_day_with_different_times() -> None:
+    frame = bars([*GOOD_DAYS[:3], GOOD_DAYS[2], *GOOD_DAYS[3:]])
+    frame.loc[3, "ts"] += pd.Timedelta(hours=9, minutes=15)
+    result = run(frame)
+    frame.loc[3, "close"] = 100.5
+    result = run(frame)
+    assert names(result) == ["duplicates", "time_of_day"]
+    assert result.days("duplicates") == [date(2020, 1, 9)]
+    first, second = result.findings[0].details
+    assert first.startswith("2020-01-09 00:00:00: close +0.000% from the day before;")
+    assert second.startswith("2020-01-09 09:15:00: close +0.500% from the day before;")
+    assert "low +0.000% close +0.500%" in second
+    # In the holdout: the day only.
+    late = run(frame, holdout_start=date(2020, 1, 9))
+    assert late.days("duplicates") == [date(2020, 1, 9)]
+    assert late.findings[0].details == []
+
+
+def test_daily_bar_not_stamped_midnight() -> None:
+    frame = bars()
+    frame.loc[2, "ts"] += pd.Timedelta(hours=9, minutes=15)
+    result = run(frame)
+    assert names(result) == ["time_of_day"]
+    assert result.findings[0].details == ["2020-01-09 09:15:00"]
+    assert summarise([result]).passed  # the freeze stamps it 00:00
+
+
 def test_td6_repeats_dropped_earlier_are_still_reported() -> None:
     result = run(bars(), repeats_dropped=2)
     assert names(result) == ["duplicates"]
